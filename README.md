@@ -62,6 +62,13 @@ pnpm dev
 
 Abra http://localhost:3000. Você vai para `/entrar`; entre com o usuário criado no passo 4.
 
+### Jogos de exemplo (opcional)
+
+Até a busca no IGDB chegar (etapa 3), dá para ver as telas com dados: abra
+`supabase/exemplos/jogos-de-exemplo.sql`, troque `SEU_EMAIL_AQUI` pelo seu e-mail e rode no SQL Editor.
+São 10 jogos em todos os status, com duas sessões no Hollow Knight. Para apagar, rode as duas linhas
+comentadas no fim do arquivo (sem os `--`).
+
 ## Comandos
 
 ```bash
@@ -80,7 +87,7 @@ pnpm build       # build de produção
 ## Etapas
 
 1. ✅ Fundação: monorepo, design system, banco, login e navegação
-2. Biblioteca (grade e lista) e Detalhes, com mudança de status
+2. ✅ Biblioteca (grade e lista) e Detalhes, com mudança de status
 3. Adicionar jogo com a busca no IGDB e o Onboarding
 4. Início e Registrar sessão, com a Linha do tempo
 5. Kanban

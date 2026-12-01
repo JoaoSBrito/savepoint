@@ -13,7 +13,7 @@ export interface PainelProps extends BoxProps {
 /** Superfície com cantos em degrau e sombra dura (cards, painéis e modais). */
 export function Painel({ canto = degrau.card, semSombra = false, sx, children, ...resto }: PainelProps) {
   return (
-    <Box sx={(t) => ({ filter: semSombra ? "none" : sombraDura(4, t.vars!.palette.sp.sombra), minWidth: 0 })}>
+    <Box sx={(t) => ({ filter: semSombra ? "none" : sombraDura(4, t.vars!.palette.sp.sombra), minWidth: 0, height: "100%" })}>
       <Box sx={[{ bgcolor: "sp.superficie", clipPath: cantos(canto), p: 5 }, ...(Array.isArray(sx) ? sx : [sx])]} {...resto}>
         {children}
       </Box>

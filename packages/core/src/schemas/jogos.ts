@@ -56,3 +56,13 @@ export const entrarSchema = z.object({
   senha: z.string().min(1, "Digite a senha"),
 });
 export type DadosEntrar = z.infer<typeof entrarSchema>;
+
+export const historicoSchema = z.object({
+  de: statusSchema.nullable(),
+  para: statusSchema,
+  em: z.string(),
+});
+export type HistoricoLinha = z.infer<typeof historicoSchema>;
+
+export const plataformaSchema = z.object({ id: z.string(), nome: z.string() });
+export type Plataforma = z.infer<typeof plataformaSchema>;
