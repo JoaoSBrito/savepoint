@@ -5,4 +5,5 @@ export * from "./status";
 export * from "./fila";
 export * from "./biblioteca";
 export * from "./linhaDoTempo";
+export * from "./catalogo";
 export * from "./schemas/jogos";

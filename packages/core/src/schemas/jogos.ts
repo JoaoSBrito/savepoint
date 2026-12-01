@@ -12,6 +12,7 @@ export const notaSchema = z.number().int().min(NOTA_MINIMA).max(NOTA_MAXIMA);
 export const jogoSchema = z.object({
   id: z.uuid(),
   catalogo_id: z.uuid(),
+  id_externo: z.number().int(),
   titulo: z.string(),
   ano: z.number().int().nullable(),
   estudio: z.string().nullable(),

@@ -62,6 +62,20 @@ pnpm dev
 
 Abra http://localhost:3000. Você vai para `/entrar`; entre com o usuário criado no passo 4.
 
+### 7. Busca de jogos (IGDB)
+
+O IGDB é da Twitch, e o acesso usa uma credencial de desenvolvedor da Twitch (gratuita, nada aparece no seu canal).
+
+1. Entre em twitch.tv e ative a **verificação em duas etapas** (Configurações → Segurança e privacidade). A Twitch exige isso.
+2. Em [dev.twitch.tv/console](https://dev.twitch.tv/console) → **Applications → Register Your Application**:
+   - **Name:** `Save Point` (precisa ser único; se recusar, use outro, como `Save Point Backlog`)
+   - **OAuth Redirect URLs:** `http://localhost` (obrigatório, mas não usamos)
+   - **Category:** Application Integration · **Client Type:** Confidential
+3. Em **Manage**, copie o **Client ID** e gere um **Client Secret** (**New Secret**; ele só aparece uma vez).
+4. Preencha `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET` no `apps/web/.env.local` e reinicie o `pnpm dev`.
+
+As chaves ficam só no servidor do app. Sem elas, a tela de adicionar avisa que a busca não foi configurada.
+
 ### Jogos de exemplo (opcional)
 
 Até a busca no IGDB chegar (etapa 3), dá para ver as telas com dados: abra
@@ -83,12 +97,14 @@ pnpm build       # build de produção
 - **Mudar o status** preenche as datas sozinho: a primeira vez em “Jogando” grava o início, “Concluído” grava a conclusão, e só “Quero jogar” tem posição na fila. A regra está no `core` (`status.ts`) e repetida num gatilho do banco.
 - **Registrar sessão** soma os minutos e, se o jogo estava na fila, pausado ou abandonado, coloca em “Jogando”. Com “Zerei”, conclui com a nota, usando a data da sessão.
 - **O catálogo** (cópia dos dados do IGDB) é compartilhado e só é gravado pela função `adicionar_jogo`.
+- **Adicionar um jogo** passa pelo servidor do app (`/api/jogos`), que busca os dados de novo no IGDB: capa e título nunca vêm do navegador.
+- **Primeiro acesso**: sem jogos e sem plataformas escolhidas, o Início leva para `/primeiros-passos`.
 
 ## Etapas
 
 1. ✅ Fundação: monorepo, design system, banco, login e navegação
 2. ✅ Biblioteca (grade e lista) e Detalhes, com mudança de status
-3. Adicionar jogo com a busca no IGDB e o Onboarding
+3. ✅ Adicionar jogo com a busca no IGDB e o Onboarding
 4. Início e Registrar sessão, com a Linha do tempo
 5. Kanban
 6. Estatísticas e Ajustes (tema, plataformas, backup)

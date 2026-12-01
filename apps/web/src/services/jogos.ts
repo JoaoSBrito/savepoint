@@ -21,6 +21,8 @@ import { supabaseNavegador } from "@/lib/supabase/client";
 export interface Jogo {
   id: string;
   catalogoId: string;
+  /** Id do jogo no IGDB. */
+  idExterno: number;
   titulo: string;
   ano: number | null;
   estudio: string | null;
@@ -57,6 +59,7 @@ export function deLinha(l: JogoLinha): Jogo {
   return {
     id: l.id,
     catalogoId: l.catalogo_id,
+    idExterno: l.id_externo,
     titulo: l.titulo,
     ano: l.ano,
     estudio: l.estudio,

@@ -1,6 +1,11 @@
 /** Erro com mensagem pronta para mostrar ao usuário. */
 export class ErroDeDados extends Error {
-  constructor(mensagem: string, readonly causa?: unknown) {
+  constructor(
+    mensagem: string,
+    readonly causa?: unknown,
+    /** Código curto para a tela decidir o que mostrar (ex.: "sem_credenciais"). */
+    readonly codigo?: string,
+  ) {
     super(mensagem);
     this.name = "ErroDeDados";
   }

@@ -5,10 +5,10 @@ import ButtonBase from "@mui/material/ButtonBase";
 import { NOME_DO_STATUS, STATUS, type Status } from "@savepoint/core";
 import { cantos, fontes } from "@savepoint/ui";
 
-/** Os 5 status lado a lado: um clique muda. */
-export function BotoesStatus({ status, onEscolher }: { status: Status; onEscolher: (s: Status) => void }) {
+/** Os 5 status lado a lado: um clique muda. `rotuloId` aponta para o texto que nomeia o grupo. */
+export function BotoesStatus({ status, onEscolher, rotuloId }: { status: Status; onEscolher: (s: Status) => void; rotuloId: string }) {
   return (
-    <Box role="radiogroup" aria-labelledby="rotulo-status" sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
+    <Box role="radiogroup" aria-labelledby={rotuloId} sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
       {STATUS.map((s) => {
         const marcado = s === status;
         return (

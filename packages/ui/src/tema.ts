@@ -42,7 +42,7 @@ export const tema = createTheme({
     button: { textTransform: "none", fontWeight: 700 },
   },
   components: {
-    MuiButtonBase: { defaultProps: { disableRipple: true } },
+    MuiButtonBase: { defaultProps: { disableRipple: true }, styleOverrides: { root: { fontFamily: "inherit" } } },
     MuiButton: { defaultProps: { disableElevation: true } },
     MuiOutlinedInput: {
       styleOverrides: {

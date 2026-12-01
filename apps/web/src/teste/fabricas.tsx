@@ -12,6 +12,7 @@ export function umJogo(extra: Partial<Jogo> = {}): Jogo {
   return {
     id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
     catalogoId: `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    idExterno: n,
     titulo: `Jogo ${n}`,
     ano: 2020,
     estudio: "Estúdio",

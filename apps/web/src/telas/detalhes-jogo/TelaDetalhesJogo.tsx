@@ -11,9 +11,9 @@ import { BotaoPixel, cantos, CapaJogo, ContadorNumerico, ControleSegmentado, Cor
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { BotoesStatus } from "@/componentes/BotoesStatus";
 import { useAtualizarJogo, useJogo, useMudarStatus, usePlataformas, useRemoverJogo } from "@/hooks/useJogos";
 import type { CamposEditaveis, Jogo } from "@/services/jogos";
-import { BotoesStatus } from "./BotoesStatus";
 import { DialogoRemover } from "./DialogoRemover";
 import { LinhaDoTempo } from "./LinhaDoTempo";
 
@@ -157,7 +157,7 @@ function Conteudo({ jogo }: { jogo: Jogo }) {
 
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <Rotulo id="rotulo-status">Status — um clique para mudar</Rotulo>
-            <BotoesStatus status={jogo.status} onEscolher={(s) => mudar(jogo, s)} />
+            <BotoesStatus rotuloId="rotulo-status" status={jogo.status} onEscolher={(s) => mudar(jogo, s)} />
           </Box>
 
           {jogo.status === "concluido" && jogo.nota === null && (
