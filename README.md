@@ -1,0 +1,88 @@
+# Save Point
+
+Seu backlog de games, no seu ritmo. Uso pessoal.
+
+Monorepo pnpm + Turborepo:
+
+| Pacote | O que tem |
+|---|---|
+| `apps/web` | App Next.js (App Router): telas, serviços, hooks e o login com Supabase |
+| `packages/core` | Regras de negócio sem tela: status, fila, tempo, datas e schemas (zod) |
+| `packages/ui` | Design system Save Point: tokens, tema MUI (claro/escuro) e componentes |
+| `supabase/migrations` | Banco: tabelas, segurança por usuário (RLS), gatilhos e funções |
+
+## Primeira configuração
+
+### 1. Criar o projeto no Supabase
+
+1. Em [supabase.com](https://supabase.com), clique em **New project**.
+   - Nome: `savepoint`.
+   - Região: **South America (São Paulo)**.
+   - Crie uma senha forte para o banco e guarde num gerenciador de senhas. O app não usa essa senha, mas ela é pedida em manutenções.
+2. Espere o projeto ficar pronto (leva uns 2 minutos).
+
+### 2. Criar as tabelas
+
+1. No menu lateral, abra **SQL Editor → New query**.
+2. Cole o conteúdo de `supabase/migrations/0001_inicial.sql` e clique em **Run**. Deve aparecer “Success. No rows returned”.
+3. Abra outra query, cole `supabase/migrations/0002_funcoes.sql` e clique em **Run**.
+
+As migrações seguem a ordem do número. Nas próximas etapas, rode só os arquivos novos.
+
+### 3. Deixar o cadastro fechado (o app é só seu)
+
+1. Abra **Authentication → Sign In / Providers**.
+2. Em **User Signups**, desligue **Allow new users to sign up** e salve.
+3. Confira que o provedor **Email** continua ligado.
+
+### 4. Criar o seu usuário
+
+1. Abra **Authentication → Users → Add user → Create new user**.
+2. Informe e-mail e senha e marque **Auto Confirm User**.
+
+O perfil (tema e meta do ano) é criado sozinho, por um gatilho do banco.
+
+### 5. Ligar o app ao projeto
+
+1. Abra **Project Settings → API Keys** e copie a **Project URL** e a **Publishable key** (começa com `sb_publishable_`).
+2. Copie o exemplo de variáveis e preencha:
+
+```bash
+cp apps/web/.env.example apps/web/.env.local
+```
+
+Nunca use a chave **secret** no app: ela ignora a segurança por usuário.
+
+### 6. Rodar
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Abra http://localhost:3000. Você vai para `/entrar`; entre com o usuário criado no passo 4.
+
+## Comandos
+
+```bash
+pnpm typecheck   # tipos de todos os pacotes
+pnpm test        # testes de todos os pacotes
+pnpm build       # build de produção
+```
+
+## Regras de negócio importantes
+
+- **Tempo** é guardado em minutos (o modal de sessão trabalha com passos de 15 min).
+- **Mudar o status** preenche as datas sozinho: a primeira vez em “Jogando” grava o início, “Concluído” grava a conclusão, e só “Quero jogar” tem posição na fila. A regra está no `core` (`status.ts`) e repetida num gatilho do banco.
+- **Registrar sessão** soma os minutos e, se o jogo estava na fila, pausado ou abandonado, coloca em “Jogando”. Com “Zerei”, conclui com a nota, usando a data da sessão.
+- **O catálogo** (cópia dos dados do IGDB) é compartilhado e só é gravado pela função `adicionar_jogo`.
+
+## Etapas
+
+1. ✅ Fundação: monorepo, design system, banco, login e navegação
+2. Biblioteca (grade e lista) e Detalhes, com mudança de status
+3. Adicionar jogo com a busca no IGDB e o Onboarding
+4. Início e Registrar sessão, com a Linha do tempo
+5. Kanban
+6. Estatísticas e Ajustes (tema, plataformas, backup)
+7. Revisão visual e publicação na Vercel
