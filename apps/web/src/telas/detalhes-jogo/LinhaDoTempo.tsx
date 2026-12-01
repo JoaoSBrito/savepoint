@@ -4,16 +4,21 @@ import Box from "@mui/material/Box";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { formatarDiaMes } from "@savepoint/core";
-import { fontes } from "@savepoint/ui";
+import { BotaoPixel, fontes } from "@savepoint/ui";
 import { useLinhaDoTempo } from "@/hooks/useJogos";
 
-export function LinhaDoTempo({ jogoId }: { jogoId: string }) {
+export function LinhaDoTempo({ jogoId, onRegistrar }: { jogoId: string; onRegistrar: () => void }) {
   const { data, isPending, isError, refetch } = useLinhaDoTempo(jogoId);
   return (
     <Box component="section" aria-labelledby="titulo-linha" sx={{ display: "flex", flexDirection: "column", gap: 3, pt: 5, borderTop: 2, borderColor: "sp.borda", borderTopStyle: "dashed" }}>
-      <Typography id="titulo-linha" variant="h2">
-        Linha do tempo
-      </Typography>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 3, flexWrap: "wrap" }}>
+        <Typography id="titulo-linha" variant="h2">
+          Linha do tempo
+        </Typography>
+        <BotaoPixel onClick={onRegistrar} sx={{ minHeight: 40, fontSize: 15, px: 3.5 }}>
+          + Registrar sessão
+        </BotaoPixel>
+      </Box>
       {isPending ? (
         <Box aria-busy aria-label="Carregando a linha do tempo" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           {[0, 1, 2].map((i) => (

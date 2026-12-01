@@ -92,3 +92,12 @@ describe("CapaJogo", () => {
     expect(container.querySelector("img")).toHaveAttribute("src", expect.stringContaining("images.igdb.com"));
   });
 });
+
+describe("BlocosProgresso", () => {
+  it("acende os blocos pela fração e informa o valor", async () => {
+    const { BlocosProgresso } = await import("../src");
+    const { container } = renderizar(<BlocosProgresso fracao={0.7} rotulo="70% da duração média" />);
+    expect(screen.getByRole("progressbar", { name: "70% da duração média" })).toHaveAttribute("aria-valuenow", "70");
+    expect(container.querySelectorAll("[role=progressbar] > div")).toHaveLength(10);
+  });
+});

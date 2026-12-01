@@ -6,4 +6,6 @@ export * from "./fila";
 export * from "./biblioteca";
 export * from "./linhaDoTempo";
 export * from "./catalogo";
+export * from "./inicio";
+export * from "./sessao";
 export * from "./schemas/jogos";

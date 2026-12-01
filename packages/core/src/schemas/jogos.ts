@@ -31,6 +31,7 @@ export const jogoSchema = z.object({
   anotacoes: z.string(),
   criado_em: z.string(),
   atualizado_em: z.string(),
+  ultima_sessao_em: data.nullable(),
 });
 export type JogoLinha = z.infer<typeof jogoSchema>;
 

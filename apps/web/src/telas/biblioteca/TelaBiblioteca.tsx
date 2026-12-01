@@ -58,11 +58,11 @@ function Filtro({ rotulo, valor, onChange, opcoes, todas }: { rotulo: string; va
   );
 }
 
-export function TelaBiblioteca({ statusInicial }: { statusInicial?: Status }) {
+export function TelaBiblioteca({ statusInicial, buscaInicial }: { statusInicial?: Status; buscaInicial?: string }) {
   const consulta = useJogos();
   const { mudar } = useMudarStatus();
   const { visaoBiblioteca, ordenacao, definirVisao, definirOrdenacao } = usePreferencias();
-  const [filtros, setFiltros] = useState<FiltrosBiblioteca>({ ...FILTROS_VAZIOS, status: statusInicial ?? null });
+  const [filtros, setFiltros] = useState<FiltrosBiblioteca>({ ...FILTROS_VAZIOS, status: statusInicial ?? null, busca: buscaInicial ?? "" });
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
   const jogos = useMemo(() => consulta.data ?? [], [consulta.data]);
 

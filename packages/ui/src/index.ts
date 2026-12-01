@@ -12,3 +12,4 @@ export * from "./componentes/ControleSegmentado";
 export * from "./componentes/ContadorNumerico";
 export * from "./componentes/SeletorStatus";
 export * from "./componentes/ChipFiltro";
+export * from "./componentes/BlocosProgresso";

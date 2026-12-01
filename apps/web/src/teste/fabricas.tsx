@@ -31,6 +31,7 @@ export function umJogo(extra: Partial<Jogo> = {}): Jogo {
     anotacoes: "",
     criadoEm: "2026-03-01T12:00:00Z",
     atualizadoEm: "2026-03-01T12:00:00Z",
+    ultimaSessaoEm: null,
     ...extra,
   };
 }

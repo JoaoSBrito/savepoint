@@ -99,13 +99,15 @@ pnpm build       # build de produção
 - **O catálogo** (cópia dos dados do IGDB) é compartilhado e só é gravado pela função `adicionar_jogo`.
 - **Adicionar um jogo** passa pelo servidor do app (`/api/jogos`), que busca os dados de novo no IGDB: capa e título nunca vêm do navegador.
 - **Primeiro acesso**: sem jogos e sem plataformas escolhidas, o Início leva para `/primeiros-passos`.
+- **Horas do ano** no Início somam as sessões registradas naquele ano (ajustes manuais de horas nos Detalhes não têm data, então não entram).
+- **Lembrete de pausados**: um jogo pausado há 30 dias ou mais aparece no Início; “Agora não” esconde por 7 dias neste navegador.
 
 ## Etapas
 
 1. ✅ Fundação: monorepo, design system, banco, login e navegação
 2. ✅ Biblioteca (grade e lista) e Detalhes, com mudança de status
 3. ✅ Adicionar jogo com a busca no IGDB e o Onboarding
-4. Início e Registrar sessão, com a Linha do tempo
+4. ✅ Início e Registrar sessão, com a Linha do tempo
 5. Kanban
 6. Estatísticas e Ajustes (tema, plataformas, backup)
 7. Revisão visual e publicação na Vercel

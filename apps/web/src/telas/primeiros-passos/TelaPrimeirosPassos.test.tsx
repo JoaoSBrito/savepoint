@@ -15,7 +15,8 @@ vi.mock("@/hooks/useCatalogo", () => ({
 
 beforeEach(() => {
   push.mockReset();
-  salvar.mockReset().mockImplementation((_ids, { onSuccess }) => onSuccess());
+  salvar.mockReset();
+  salvar.mockImplementation((_ids, { onSuccess }) => onSuccess());
 });
 
 describe("TelaPrimeirosPassos", () => {

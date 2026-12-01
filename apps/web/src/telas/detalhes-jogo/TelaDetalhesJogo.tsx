@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BotoesStatus } from "@/componentes/BotoesStatus";
+import { DialogoSessao } from "@/componentes/DialogoSessao";
 import { useAtualizarJogo, useJogo, useMudarStatus, usePlataformas, useRemoverJogo } from "@/hooks/useJogos";
 import type { CamposEditaveis, Jogo } from "@/services/jogos";
 import { DialogoRemover } from "./DialogoRemover";
@@ -98,6 +99,7 @@ function Conteudo({ jogo }: { jogo: Jogo }) {
   const remover = useRemoverJogo();
   const plataformas = usePlataformas();
   const [confirmarRemocao, setConfirmarRemocao] = useState(false);
+  const [registrando, setRegistrando] = useState(false);
   const { mutate } = atualizar;
   const salvar = useCallback((campos: Partial<CamposEditaveis>) => mutate({ id: jogo.id, campos }), [mutate, jogo.id]);
 
@@ -214,10 +216,11 @@ function Conteudo({ jogo }: { jogo: Jogo }) {
           )}
 
           <Anotacoes key={jogo.id} jogo={jogo} salvar={salvar} />
-          <LinhaDoTempo jogoId={jogo.id} />
+          <LinhaDoTempo jogoId={jogo.id} onRegistrar={() => setRegistrando(true)} />
         </Box>
       </Box>
 
+      <DialogoSessao jogo={registrando ? jogo : null} onFechar={() => setRegistrando(false)} />
       <DialogoRemover
         titulo={jogo.titulo}
         aberto={confirmarRemocao}

@@ -41,6 +41,8 @@ export interface Jogo {
   anotacoes: string;
   criadoEm: string;
   atualizadoEm: string;
+  /** Dia da última sessão registrada. */
+  ultimaSessaoEm: Data | null;
 }
 
 /** O que dá para mudar num jogo pela tela de Detalhes. */
@@ -78,6 +80,7 @@ export function deLinha(l: JogoLinha): Jogo {
     anotacoes: l.anotacoes,
     criadoEm: l.criado_em,
     atualizadoEm: l.atualizado_em,
+    ultimaSessaoEm: l.ultima_sessao_em,
   };
 }
 
