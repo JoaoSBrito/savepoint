@@ -148,3 +148,9 @@ export async function carregarLinhaDoTempo(jogoId: string): Promise<ItemLinhaDoT
     z.array(sessaoSchema).parse(sessoes.data).map((s) => ({ id: s.id, jogadoEm: s.jogado_em, minutos: s.minutos, anotacao: s.anotacao, criadoEm: s.criado_em })),
   );
 }
+
+/** Salva a fila inteira (“Quero jogar”) na nova ordem. */
+export async function reordenarFila(ids: readonly string[]): Promise<void> {
+  const { error } = await supabaseNavegador().rpc("reordenar_fila", { p_ids: ids });
+  if (error) throw erroDeDados(error, "Não foi possível salvar a ordem da fila.");
+}

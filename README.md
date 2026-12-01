@@ -100,6 +100,7 @@ pnpm build       # build de produção
 - **Adicionar um jogo** passa pelo servidor do app (`/api/jogos`), que busca os dados de novo no IGDB: capa e título nunca vêm do navegador.
 - **Primeiro acesso**: sem jogos e sem plataformas escolhidas, o Início leva para `/primeiros-passos`.
 - **Horas do ano** no Início somam as sessões registradas naquele ano (ajustes manuais de horas nos Detalhes não têm data, então não entram).
+- **Kanban**: arrastar entre colunas muda o status (no celular, pelo menu ⋯). A ordem da coluna “Quero jogar” é a fila e alimenta os “Próximos da fila” do Início; com filtros ligados ela não pode ser reordenada, para não salvar uma fila incompleta.
 - **Lembrete de pausados**: um jogo pausado há 30 dias ou mais aparece no Início; “Agora não” esconde por 7 dias neste navegador.
 
 ## Etapas
@@ -108,6 +109,6 @@ pnpm build       # build de produção
 2. ✅ Biblioteca (grade e lista) e Detalhes, com mudança de status
 3. ✅ Adicionar jogo com a busca no IGDB e o Onboarding
 4. ✅ Início e Registrar sessão, com a Linha do tempo
-5. Kanban
+5. ✅ Kanban
 6. Estatísticas e Ajustes (tema, plataformas, backup)
 7. Revisão visual e publicação na Vercel

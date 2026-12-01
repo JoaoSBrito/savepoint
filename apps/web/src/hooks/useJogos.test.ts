@@ -30,3 +30,12 @@ describe("mensagemDoStatus", () => {
   it("comemora ao concluir", () => expect(mensagemDoStatus("Celeste", "concluido")).toBe("Jogo zerado! Celeste foi para a estante de troféus."));
   it("informa os outros status", () => expect(mensagemDoStatus("Tunic", "pausado")).toBe("Tunic agora está em “Pausado”."));
 });
+
+describe("aplicarOrdemDaFila", () => {
+  it("renumera só quem está na fila, na nova ordem", async () => {
+    const { aplicarOrdemDaFila } = await import("./useJogos");
+    const [a, b, c] = [umJogo({ posicaoFila: 1 }), umJogo({ posicaoFila: 2 }), umJogo({ status: "jogando" })];
+    const r = aplicarOrdemDaFila([a!, b!, c!], [b!.id, a!.id]);
+    expect(r.map((j) => j.posicaoFila)).toEqual([2, 1, null]);
+  });
+});

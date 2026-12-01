@@ -8,4 +8,5 @@ export * from "./linhaDoTempo";
 export * from "./catalogo";
 export * from "./inicio";
 export * from "./sessao";
+export * from "./kanban";
 export * from "./schemas/jogos";

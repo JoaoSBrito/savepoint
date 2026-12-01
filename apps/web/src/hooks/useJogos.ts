@@ -10,6 +10,7 @@ import {
   listarPlataformas,
   obterJogo,
   removerJogo,
+  reordenarFila,
   type CamposEditaveis,
   type Jogo,
 } from "@/services/jogos";
@@ -130,5 +131,31 @@ export function useRemoverJogo() {
       mostrar({ tipo: "sucesso", mensagem: `${jogo.titulo} saiu da toca.` });
     },
     onError: (e) => mostrar({ tipo: "erro", mensagem: mensagemDoErro(e, "Não foi possível remover o jogo.") }),
+  });
+}
+
+/** Aplica uma nova ordem da fila na memória. */
+export function aplicarOrdemDaFila(jogos: readonly Jogo[], ids: readonly string[]): Jogo[] {
+  const posicao = new Map(ids.map((id, i) => [id, i + 1]));
+  return jogos.map((j) => (posicao.has(j.id) ? { ...j, posicaoFila: posicao.get(j.id)! } : j));
+}
+
+/** Reordena a fila mostrando a nova ordem na hora (e voltando atrás se o banco recusar). */
+export function useReordenarFila() {
+  const qc = useQueryClient();
+  const mostrar = useAvisos((s) => s.mostrar);
+  return useMutation<void, Error, string[], { anterior?: Jogo[] }>({
+    mutationFn: (ids) => reordenarFila(ids),
+    onMutate: async (ids) => {
+      await qc.cancelQueries({ queryKey: chaves.jogos });
+      const anterior = qc.getQueryData<Jogo[]>(chaves.jogos);
+      if (anterior) qc.setQueryData(chaves.jogos, aplicarOrdemDaFila(anterior, ids));
+      return { anterior };
+    },
+    onError: (e, _ids, ctx) => {
+      if (ctx?.anterior) qc.setQueryData(chaves.jogos, ctx.anterior);
+      mostrar({ tipo: "erro", mensagem: mensagemDoErro(e, "Não foi possível salvar a ordem da fila.") });
+      void qc.invalidateQueries({ queryKey: chaves.jogos });
+    },
   });
 }

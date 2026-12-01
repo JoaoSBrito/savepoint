@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderizar, umJogo } from "@/teste/fabricas";
@@ -7,8 +7,15 @@ import { usePreferencias } from "@/stores/preferencias";
 import { TelaBiblioteca } from "./TelaBiblioteca";
 
 const mudar = vi.fn();
+const reordenar = vi.fn();
+const atualizar = vi.fn();
 let consulta: { data?: Jogo[]; isPending: boolean; isError: boolean; error?: Error; refetch: () => void };
-vi.mock("@/hooks/useJogos", () => ({ useJogos: () => consulta, useMudarStatus: () => ({ mudar, pendente: false }) }));
+vi.mock("@/hooks/useJogos", () => ({
+  useJogos: () => consulta,
+  useMudarStatus: () => ({ mudar, pendente: false }),
+  useReordenarFila: () => ({ mutate: reordenar }),
+  useAtualizarJogo: () => ({ mutate: atualizar }),
+}));
 
 const jogos = [
   umJogo({ titulo: "Hollow Knight", status: "jogando", generos: ["Metroidvania"], minutosJogados: 1920 }),
@@ -19,6 +26,8 @@ const jogos = [
 
 beforeEach(() => {
   mudar.mockReset();
+  reordenar.mockReset();
+  atualizar.mockReset();
   consulta = { data: jogos, isPending: false, isError: false, refetch: vi.fn() };
   usePreferencias.setState({ visaoBiblioteca: "grade", ordenacao: "prioridade" });
 });
@@ -92,5 +101,81 @@ describe("TelaBiblioteca", () => {
     consulta = { isPending: true, isError: false, refetch: vi.fn() };
     renderizar(<TelaBiblioteca />);
     expect(screen.getByLabelText("Carregando a biblioteca")).toBeInTheDocument();
+  });
+});
+
+/** Faz o useMediaQuery responder “desktop” (≥ 900 px). */
+function simularDesktop(ligado: boolean) {
+  window.matchMedia = ((q: string) => ({ matches: ligado && q.includes("min-width"), media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
+}
+
+describe("Kanban", () => {
+  const fila = () => consulta.data!.filter((j) => j.status === "quero_jogar");
+
+  it("no celular: abas por status, a fila primeiro, sem os chips de status", async () => {
+    simularDesktop(false);
+    renderizar(<TelaBiblioteca />);
+    await userEvent.click(screen.getByRole("radio", { name: "Kanban" }));
+    expect(screen.queryByRole("group", { name: "Filtrar por status" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "Quero jogar 2" })).toHaveAttribute("aria-selected", "true");
+    const painel = screen.getByRole("tabpanel", { name: "Quero jogar" });
+    expect(within(painel).getAllByRole("article").map((a) => a.getAttribute("aria-label"))).toEqual(["Hades II", "Sea of Stars"]);
+    await userEvent.click(screen.getByRole("tab", { name: "Concluído 1" }));
+    expect(within(screen.getByRole("tabpanel", { name: "Concluído" })).getByRole("article", { name: "Outer Wilds" })).toBeInTheDocument();
+  });
+
+  it("move pelo menu ⋯ e reordena a fila com ▲", async () => {
+    simularDesktop(false);
+    renderizar(<TelaBiblioteca />);
+    await userEvent.click(screen.getByRole("radio", { name: "Kanban" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mover Hades II" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Jogando" }));
+    expect(mudar).toHaveBeenCalledWith(expect.objectContaining({ titulo: "Hades II" }), "jogando");
+    await userEvent.click(screen.getByRole("button", { name: "Subir Sea of Stars na fila" }));
+    expect(reordenar).toHaveBeenCalledWith([fila()[1]!.id, fila()[0]!.id]);
+  });
+
+  it("zerar abre a comemoração pedindo a nota", async () => {
+    simularDesktop(false);
+    renderizar(<TelaBiblioteca />);
+    await userEvent.click(screen.getByRole("radio", { name: "Kanban" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mover Hades II" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Concluído" }));
+    const dialogo = screen.getByRole("dialog", { name: "Jogo zerado!" });
+    await userEvent.click(within(dialogo).getByRole("radio", { name: "5 corações" }));
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Salvar nota" }));
+    expect(atualizar).toHaveBeenCalledWith({ id: fila()[0]!.id, campos: { nota: 5 } });
+  });
+
+  it("com filtro ligado, a fila não é reordenada (estaria incompleta)", async () => {
+    simularDesktop(false);
+    renderizar(<TelaBiblioteca />);
+    await userEvent.click(screen.getByRole("radio", { name: "Kanban" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Buscar por nome" }), "a");
+    expect(screen.getByText(/Limpe os filtros para reordenar a fila/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /na fila$/ })).toBeNull();
+  });
+
+  it("no desktop: 5 colunas, arrastar entre colunas muda o status e dentro da fila reordena", async () => {
+    simularDesktop(true);
+    renderizar(<TelaBiblioteca />);
+    await userEvent.click(screen.getByRole("radio", { name: "Kanban" }));
+    expect(screen.getAllByRole("region")).toHaveLength(5);
+    const dados = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
+    const [hades, sea] = fila();
+
+    fireEvent.dragStart(screen.getByRole("article", { name: "Hades II" }), { dataTransfer: dados });
+    const pausado = screen.getByRole("region", { name: "Pausado, 0 jogos" });
+    fireEvent.dragOver(pausado, { dataTransfer: dados });
+    expect(within(pausado).getByText("Soltar em Pausado")).toBeInTheDocument();
+    fireEvent.drop(pausado, { dataTransfer: dados });
+    expect(mudar).toHaveBeenCalledWith(expect.objectContaining({ id: hades!.id }), "pausado");
+
+    fireEvent.dragStart(screen.getByRole("article", { name: "Sea of Stars" }), { dataTransfer: dados });
+    const alvo = screen.getByRole("article", { name: "Hades II" }).parentElement!;
+    fireEvent.dragOver(alvo, { dataTransfer: dados });
+    fireEvent.drop(alvo, { dataTransfer: dados });
+    expect(reordenar).toHaveBeenCalledWith([sea!.id, hades!.id]);
+    simularDesktop(false);
   });
 });

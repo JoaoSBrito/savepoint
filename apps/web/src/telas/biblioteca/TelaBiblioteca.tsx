@@ -28,9 +28,12 @@ import { BotaoPixel, ChipFiltro, ControleSegmentado, EstadoErro, EstadoVazio, Ic
 import { claro } from "@savepoint/ui/tokens";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useJogos, useMudarStatus } from "@/hooks/useJogos";
+import { DialogoZerado } from "@/componentes/DialogoZerado";
+import { useJogos, useMudarStatus, useReordenarFila } from "@/hooks/useJogos";
+import type { Jogo } from "@/services/jogos";
 import { usePreferencias } from "@/stores/preferencias";
 import { CardJogo } from "./CardJogo";
+import { Kanban } from "./Kanban";
 import { ListaJogos } from "./ListaJogos";
 import { totalDeJogos } from "./textos";
 
@@ -60,7 +63,14 @@ function Filtro({ rotulo, valor, onChange, opcoes, todas }: { rotulo: string; va
 
 export function TelaBiblioteca({ statusInicial, buscaInicial }: { statusInicial?: Status; buscaInicial?: string }) {
   const consulta = useJogos();
-  const { mudar } = useMudarStatus();
+  const { mudar: mudarStatus } = useMudarStatus();
+  const reordenar = useReordenarFila();
+  const [zerado, setZerado] = useState<Jogo | null>(null);
+  /** Mudar status; ao concluir, abre a comemoração pedindo a nota. */
+  const mudar = (j: Jogo, s: Status) => {
+    mudarStatus(j, s);
+    if (s === "concluido") setZerado(j);
+  };
   const { visaoBiblioteca, ordenacao, definirVisao, definirOrdenacao } = usePreferencias();
   const [filtros, setFiltros] = useState<FiltrosBiblioteca>({ ...FILTROS_VAZIOS, status: statusInicial ?? null, busca: buscaInicial ?? "" });
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
@@ -72,7 +82,14 @@ export function TelaBiblioteca({ statusInicial, buscaInicial }: { statusInicial?
     [jogos],
   );
   const generos = useMemo(() => generosDaBiblioteca(jogos).map((g) => ({ valor: g, nome: g })), [jogos]);
-  const visiveis = useMemo(() => ordenarJogos(filtrarJogos(jogos, filtros), ordenacao), [jogos, filtros, ordenacao]);
+  const noKanban = visaoBiblioteca === "kanban";
+  // No Kanban as colunas já separam por status: o filtro de status não se aplica.
+  const filtrosEfetivos = useMemo(() => (noKanban ? { ...filtros, status: null } : filtros), [filtros, noKanban]);
+  const visiveis = useMemo(() => ordenarJogos(filtrarJogos(jogos, filtrosEfetivos), ordenacao), [jogos, filtrosEfetivos, ordenacao]);
+  const filaCompleta = useMemo(
+    () => jogos.filter((j) => j.status === "quero_jogar").sort((a, b) => (a.posicaoFila ?? Infinity) - (b.posicaoFila ?? Infinity)).map((j) => j.id),
+    [jogos],
+  );
   const mudarFiltro = <K extends keyof FiltrosBiblioteca>(k: K, v: FiltrosBiblioteca[K]) => setFiltros((f) => ({ ...f, [k]: v }));
   const limpar = () => setFiltros(FILTROS_VAZIOS);
   const filtrosSecundarios = [filtros.plataforma, filtros.genero, filtros.prioridade].filter(Boolean).length;
@@ -96,7 +113,7 @@ export function TelaBiblioteca({ statusInicial, buscaInicial }: { statusInicial?
             }}
             sx={{ flex: { xs: "1 1 200px", md: "0 0 260px" } }}
           />
-          <TextField select size="small" label="Ordenar por" value={ordenacao} onChange={(e) => definirOrdenacao(e.target.value as Ordenacao)} sx={{ minWidth: 190, flex: { xs: "1 1 160px", md: "0 0 auto" } }}>
+          <TextField select size="small" label="Ordenar por" value={ordenacao} onChange={(e) => definirOrdenacao(e.target.value as Ordenacao)} sx={{ display: noKanban ? "none" : undefined, minWidth: 190, flex: { xs: "1 1 160px", md: "0 0 auto" } }}>
             {ORDENACOES.map((o) => (
               <MenuItem key={o} value={o}>
                 {NOME_DA_ORDENACAO[o]}
@@ -111,12 +128,13 @@ export function TelaBiblioteca({ statusInicial, buscaInicial }: { statusInicial?
             opcoes={[
               { valor: "grade", rotulo: "Grade", icone: <IconePixel nome="biblioteca" /> },
               { valor: "lista", rotulo: "Lista", icone: <IconePixel nome="lista" /> },
+              { valor: "kanban", rotulo: "Kanban", icone: <IconePixel nome="kanban" /> },
             ]}
           />
         </Box>
       </Box>
 
-      <Box role="group" aria-label="Filtrar por status" sx={{ display: "flex", gap: 2, overflowX: "auto", pb: 1, mx: { xs: -4, sm: 0 }, px: { xs: 4, sm: 0 } }}>
+      <Box role="group" aria-label="Filtrar por status" sx={{ display: noKanban ? "none" : "flex", gap: 2, overflowX: "auto", pb: 1, mx: { xs: -4, sm: 0 }, px: { xs: 4, sm: 0 } }}>
         <ChipFiltro rotulo="Todos" marcado={!filtros.status} onClick={() => mudarFiltro("status", null)} contagem={jogos.length} cor="text.primary" />
         {STATUS.map((s) => (
           <ChipFiltro key={s} rotulo={NOME_DO_STATUS[s]} marcado={filtros.status === s} onClick={() => mudarFiltro("status", filtros.status === s ? null : s)} contagem={contagem[s]} cor={claro.status[s].base} />
@@ -142,7 +160,7 @@ export function TelaBiblioteca({ statusInicial, buscaInicial }: { statusInicial?
             onChange={(v) => mudarFiltro("prioridade", v as Prioridade | null)}
             opcoes={PRIORIDADES.map((p) => ({ valor: p, nome: NOME_DA_PRIORIDADE[p] }))}
           />
-          {temFiltro(filtros) && (
+          {temFiltro(filtrosEfetivos) && (
             <ButtonBase onClick={limpar} sx={{ minHeight: 40, px: 2, fontWeight: 700, fontSize: 14, color: "sp.secundaria" }}>
               Limpar filtros
             </ButtonBase>
@@ -187,6 +205,8 @@ export function TelaBiblioteca({ statusInicial, buscaInicial }: { statusInicial?
             </BotaoPixel>
           }
         />
+      ) : noKanban ? (
+        <Kanban jogos={visiveis} filaCompleta={filaCompleta} podeReordenar={!temFiltro(filtrosEfetivos)} onMover={mudar} onReordenar={(ids) => reordenar.mutate(ids)} />
       ) : visaoBiblioteca === "grade" ? (
         <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(auto-fill, minmax(170px, 1fr))" }, gap: { xs: 4, md: 6 } }}>
           {visiveis.map((j) => (
@@ -198,6 +218,7 @@ export function TelaBiblioteca({ statusInicial, buscaInicial }: { statusInicial?
       ) : (
         <ListaJogos jogos={visiveis} onMudarStatus={mudar} />
       )}
+      <DialogoZerado jogo={zerado} onFechar={() => setZerado(null)} />
     </Box>
   );
 }

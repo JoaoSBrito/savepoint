@@ -4,7 +4,7 @@ import type { Ordenacao } from "@savepoint/core";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-export type VisaoBiblioteca = "grade" | "lista";
+export type VisaoBiblioteca = "grade" | "lista" | "kanban";
 
 interface Preferencias {
   visaoBiblioteca: VisaoBiblioteca;
