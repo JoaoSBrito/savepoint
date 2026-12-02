@@ -116,15 +116,29 @@ export type ResultadoBusca = z.infer<typeof resultadoBuscaSchema>;
 /** Texto da busca: precisa de ao menos 2 letras. */
 export const termoDeBuscaSchema = z.string().trim().min(2).max(80);
 
-/** Pedido para adicionar um jogo (o servidor busca os dados de novo no IGDB). */
-export const pedidoAdicionarSchema = z.object({
-  idExterno: z.number().int().positive(),
-  plataformaId: z.string().min(1),
-  status: z.enum(STATUS),
-  prioridade: z.enum(PRIORIDADES).nullable(),
-  iniciadoEm: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
-  minutos: z.number().int().min(0).max(100_000),
-});
+const dataSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/**
+ * Pedido para adicionar um jogo (o servidor busca os dados de novo no IGDB).
+ * Datas nulas querem dizer “não lembro”; só a conclusão de um jogo zerado é obrigatória.
+ */
+export const pedidoAdicionarSchema = z
+  .object({
+    idExterno: z.number().int().positive(),
+    plataformaId: z.string().min(1),
+    status: z.enum(STATUS),
+    prioridade: z.enum(PRIORIDADES).nullable(),
+    iniciadoEm: dataSchema.nullable(),
+    concluidoEm: dataSchema.nullable(),
+    nota: z.number().int().min(1).max(5).nullable(),
+    minutos: z.number().int().min(0).max(100_000),
+  })
+  .superRefine((p, ctx) => {
+    if (p.status === "concluido" && !p.concluidoEm) ctx.addIssue({ code: "custom", path: ["concluidoEm"], message: "Informe quando você zerou o jogo" });
+    if (p.status === "concluido" && p.iniciadoEm && p.concluidoEm && p.concluidoEm < p.iniciadoEm) {
+      ctx.addIssue({ code: "custom", path: ["concluidoEm"], message: "A data em que você zerou está antes da data em que começou" });
+    }
+  });
 export type PedidoAdicionar = z.infer<typeof pedidoAdicionarSchema>;
 
 /** Escapa aspas para a linguagem de consulta do IGDB. */

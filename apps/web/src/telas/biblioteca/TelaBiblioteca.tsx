@@ -34,6 +34,7 @@ import type { Jogo } from "@/services/jogos";
 import { usePreferencias } from "@/stores/preferencias";
 import { CardJogo } from "./CardJogo";
 import { Kanban } from "./Kanban";
+import { ParaRevisar } from "./ParaRevisar";
 import { ListaJogos } from "./ListaJogos";
 import { totalDeJogos } from "./textos";
 
@@ -133,6 +134,8 @@ export function TelaBiblioteca({ statusInicial, buscaInicial }: { statusInicial?
           />
         </Box>
       </Box>
+
+      <ParaRevisar jogos={jogos} />
 
       <Box role="group" aria-label="Filtrar por status" sx={{ display: noKanban ? "none" : "flex", gap: 2, overflowX: "auto", pb: 1, mx: { xs: -4, sm: 0 }, px: { xs: 4, sm: 0 } }}>
         <ChipFiltro rotulo="Todos" marcado={!filtros.status} onClick={() => mudarFiltro("status", null)} contagem={jogos.length} cor="text.primary" />

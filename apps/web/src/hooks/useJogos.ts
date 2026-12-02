@@ -58,6 +58,8 @@ export function aplicarLocalmente(jogo: Jogo, campos: Partial<CamposEditaveis>, 
     );
     novo = { ...novo, ...r };
   }
+  // Mexeu na data de conclusão: ela foi conferida (igual ao banco).
+  if (novo.concluidoEm !== jogo.concluidoEm) novo = { ...novo, revisarConclusao: false };
   return novo;
 }
 
@@ -89,7 +91,7 @@ export function useAtualizarJogo() {
     },
     onSuccess: (jogo, { campos }) => {
       trocarNoCache(qc, jogo);
-      if (campos.status) void qc.invalidateQueries({ queryKey: chaves.linhaDoTempo(jogo.id) });
+      if (campos.status || campos.concluidoEm !== undefined) void qc.invalidateQueries({ queryKey: chaves.linhaDoTempo(jogo.id) });
     },
   });
 }

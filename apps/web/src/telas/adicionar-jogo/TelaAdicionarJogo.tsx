@@ -5,11 +5,12 @@ import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { formatarMinutos, hojeEmSaoPaulo, NOME_DA_PRIORIDADE, PRIORIDADES, type Prioridade, type ResultadoBusca, type Status } from "@savepoint/core";
-import { BotaoPixel, CapaJogo, ChipFiltro, ContadorNumerico, ControleSegmentado, EstadoErro, IconePixel, Painel } from "@savepoint/ui";
+import { BotaoPixel, CapaJogo, ChipFiltro, ContadorNumerico, ControleSegmentado, Coracoes, EstadoErro, IconePixel, Painel } from "@savepoint/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { BotoesStatus } from "@/componentes/BotoesStatus";
+import { CampoData } from "@/componentes/CampoData";
 import { useAdicionarJogo, useBuscaCatalogo, useMinhasPlataformas } from "@/hooks/useCatalogo";
 import { usePlataformas } from "@/hooks/useJogos";
 import { ErroDeDados, mensagemDoErro } from "@/lib/erros";
@@ -93,8 +94,12 @@ function Busca({ texto, setTexto, onEscolher, nomeDaPlataforma }: { texto: strin
   );
 }
 
-function Escolhas({ jogo, nomeDaPlataforma, onTrocar }: { jogo: ResultadoBusca; nomeDaPlataforma: (id: string) => string; onTrocar: () => void }) {
+/** Data de início sugerida ao escolher o status: “Jogando” costuma ter começado hoje; o resto é passado. */
+export const inicioPadrao = (status: Status, hoje: string) => (status === "jogando" ? hoje : null);
+
+function Escolhas({ jogo, nomeDaPlataforma, onTrocar, onAdicionarOutro }: { jogo: ResultadoBusca; nomeDaPlataforma: (id: string) => string; onTrocar: () => void; onAdicionarOutro: () => void }) {
   const router = useRouter();
+  const hoje = hojeEmSaoPaulo();
   const mostrarAviso = useAvisos((s) => s.mostrar);
   const plataformas = usePlataformas();
   const minhas = useMinhasPlataformas();
@@ -104,21 +109,47 @@ function Escolhas({ jogo, nomeDaPlataforma, onTrocar }: { jogo: ResultadoBusca; 
     () => opcoesDePlataforma(jogo.plataformas, (plataformas.data ?? []).map((p) => p.id), minhas.data ?? []).filter((p) => !jogo.ja_na_toca.includes(p)),
     [jogo, plataformas.data, minhas.data],
   );
-  const [status, setStatus] = useState<Status>("quero_jogar");
+  const [status, setStatusBruto] = useState<Status>("quero_jogar");
   const [plataforma, setPlataforma] = useState<string | null>(null);
   const [prioridade, setPrioridade] = useState<Prioridade>("media");
-  const [inicio, setInicio] = useState(hojeEmSaoPaulo());
+  const [inicio, setInicio] = useState<string | null>(null);
+  const [conclusao, setConclusao] = useState<string | null>(null);
+  const [nota, setNota] = useState<number | null>(null);
   const [minutos, setMinutos] = useState(0);
+  const [tentou, setTentou] = useState(false);
   const plataformaEscolhida = plataforma ?? opcoes[0] ?? null;
 
-  const salvar = () => {
+  const setStatus = (s: Status) => {
+    setStatusBruto(s);
+    setInicio(inicioPadrao(s, hoje));
+    setConclusao(null);
+    setTentou(false);
+  };
+
+  const zerado = status === "concluido";
+  const faltaConclusao = zerado && !conclusao;
+  const invertida = zerado && Boolean(inicio && conclusao && conclusao < inicio);
+  const erroConclusao = invertida ? "A data em que você zerou está antes da data em que começou." : tentou && faltaConclusao ? "Escolha quando você zerou." : null;
+
+  const salvar = (depois: "detalhes" | "outro") => {
     if (!plataformaEscolhida) return;
+    if (faltaConclusao || invertida) return setTentou(true);
     adicionar.mutate(
-      { idExterno: jogo.id_externo, plataformaId: plataformaEscolhida, status, prioridade: status === "quero_jogar" ? prioridade : null, iniciadoEm: status === "jogando" ? inicio || null : null, minutos: status === "quero_jogar" ? 0 : minutos },
+      {
+        idExterno: jogo.id_externo,
+        plataformaId: plataformaEscolhida,
+        status,
+        prioridade: status === "quero_jogar" ? prioridade : null,
+        iniciadoEm: status === "quero_jogar" ? null : inicio,
+        concluidoEm: zerado ? conclusao : null,
+        nota: zerado ? nota : null,
+        minutos: status === "quero_jogar" ? 0 : minutos,
+      },
       {
         onSuccess: (id) => {
           mostrarAviso({ tipo: "sucesso", mensagem: `${jogo.titulo} entrou na toca.` });
-          router.push(`/jogos/${id}`);
+          if (depois === "outro") onAdicionarOutro();
+          else router.push(`/jogos/${id}`);
         },
       },
     );
@@ -145,7 +176,7 @@ function Escolhas({ jogo, nomeDaPlataforma, onTrocar }: { jogo: ResultadoBusca; 
       </Box>
 
       <Box role="group" aria-labelledby="rotulo-plataforma" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <Rotulo id="rotulo-plataforma">Onde você vai jogar</Rotulo>
+        <Rotulo id="rotulo-plataforma">{status === "quero_jogar" ? "Onde você vai jogar" : "Onde você joga (ou jogou)"}</Rotulo>
         {opcoes.length ? (
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
             {opcoes.map((p) => (
@@ -165,13 +196,20 @@ function Escolhas({ jogo, nomeDaPlataforma, onTrocar }: { jogo: ResultadoBusca; 
       )}
 
       {status !== "quero_jogar" && (
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 5, alignItems: "flex-end" }}>
-          {status === "jogando" && (
-            <TextField type="date" label="Comecei em" value={inicio} onChange={(e) => setInicio(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 200 }} />
-          )}
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-            <Rotulo>Horas até agora</Rotulo>
-            <ContadorNumerico valor={minutos} onChange={setMinutos} passo={60} formatar={formatarMinutos} rotuloMenos="Menos 1 hora" rotuloMais="Mais 1 hora" />
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 5 }}>
+          <CampoData key={`inicio-${status}`} rotulo="Comecei em" valor={inicio} onChange={setInicio} hoje={hoje} />
+          {zerado && <CampoData key="conclusao" rotulo="Zerei em" valor={conclusao} onChange={setConclusao} hoje={hoje} permitirNaoLembro={false} minimo={inicio} erro={erroConclusao} />}
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 7, alignItems: "flex-end" }}>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+              <Rotulo>{zerado ? "Horas jogadas" : "Horas até agora"}</Rotulo>
+              <ContadorNumerico valor={minutos} onChange={setMinutos} passo={60} formatar={formatarMinutos} rotuloMenos="Menos 1 hora" rotuloMais="Mais 1 hora" />
+            </Box>
+            {zerado && (
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                <Rotulo>Nota pessoal (opcional)</Rotulo>
+                <Coracoes valor={nota ?? 0} onChange={setNota} />
+              </Box>
+            )}
           </Box>
         </Box>
       )}
@@ -182,11 +220,14 @@ function Escolhas({ jogo, nomeDaPlataforma, onTrocar }: { jogo: ResultadoBusca; 
         </Typography>
       )}
 
-      <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 3, pt: 4, borderTop: 2, borderColor: "sp.borda", borderTopStyle: "dashed", flexWrap: "wrap" }}>
-        <Button onClick={onTrocar} sx={{ border: 2, borderColor: "sp.borda", color: "text.primary", px: 4, minHeight: 48 }}>
+      <Box sx={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 3, pt: 4, borderTop: 2, borderColor: "sp.borda", borderTopStyle: "dashed", flexWrap: "wrap" }}>
+        <Button onClick={onTrocar} sx={{ border: 2, borderColor: "sp.borda", color: "text.primary", px: 4, minHeight: 48, mr: { sm: "auto" } }}>
           Voltar
         </Button>
-        <BotaoPixel tamanho="grande" onClick={salvar} disabled={!plataformaEscolhida || adicionar.isPending}>
+        <BotaoPixel variante="secundario" tamanho="grande" onClick={() => salvar("outro")} disabled={!plataformaEscolhida || adicionar.isPending}>
+          Salvar e adicionar outro
+        </BotaoPixel>
+        <BotaoPixel tamanho="grande" onClick={() => salvar("detalhes")} disabled={!plataformaEscolhida || adicionar.isPending}>
           {adicionar.isPending ? "Salvando…" : "Salvar na toca"}
         </BotaoPixel>
       </Box>
@@ -216,7 +257,16 @@ export function TelaAdicionarJogo() {
           </Box>
         </Box>
         {escolhido ? (
-          <Escolhas key={escolhido.id_externo} jogo={escolhido} nomeDaPlataforma={nomeDaPlataforma} onTrocar={() => setEscolhido(null)} />
+          <Escolhas
+            key={escolhido.id_externo}
+            jogo={escolhido}
+            nomeDaPlataforma={nomeDaPlataforma}
+            onTrocar={() => setEscolhido(null)}
+            onAdicionarOutro={() => {
+              setEscolhido(null);
+              setTexto("");
+            }}
+          />
         ) : (
           <Busca texto={texto} setTexto={setTexto} onEscolher={setEscolhido} nomeDaPlataforma={nomeDaPlataforma} />
         )}

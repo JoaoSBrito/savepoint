@@ -22,6 +22,9 @@ describe("aplicarLocalmente", () => {
   });
 
   it("campos simples só são copiados", () => {
+    const revisar = { ...fila[0]!, status: "concluido" as const, concluidoEm: "2026-11-01", revisarConclusao: true };
+    expect(aplicarLocalmente(revisar, { concluidoEm: "2019-11-04" }, [revisar]).revisarConclusao).toBe(false);
+    expect(aplicarLocalmente(revisar, { nota: 5 }, [revisar]).revisarConclusao).toBe(true);
     expect(aplicarLocalmente(fila[0]!, { nota: 4, anotacoes: "oi" }, fila)).toMatchObject({ nota: 4, anotacoes: "oi", status: "quero_jogar" });
   });
 });

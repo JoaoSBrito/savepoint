@@ -19,7 +19,7 @@ vi.mock("@/lib/igdb/cliente", async (original) => {
 });
 
 const req = (url: string, corpo?: unknown) => new NextRequest(new URL(url, "http://localhost"), corpo ? { method: "POST", body: JSON.stringify(corpo) } : undefined);
-const pedido = { idExterno: 113112, plataformaId: "pc", status: "quero_jogar", prioridade: "alta", iniciadoEm: null, minutos: 0 };
+const pedido = { idExterno: 113112, plataformaId: "pc", status: "quero_jogar", prioridade: "alta", iniciadoEm: null, concluidoEm: null, nota: null, minutos: 0 };
 
 beforeEach(() => {
   [usuarioAtual, rpc, naToca, buscarJogosIgdb, obterJogoIgdb].forEach((f) => f.mockReset());
@@ -78,6 +78,24 @@ describe("POST /api/jogos", () => {
     rpc.mockResolvedValue({ data: "id", error: null });
     await adicionar(req("/api/jogos", { ...pedido, status: "jogando", prioridade: "alta", iniciadoEm: "2026-11-30", minutos: 120 }));
     expect(rpc.mock.calls[0]![1]).toMatchObject({ p_prioridade: null, p_iniciado_em: "2026-11-30", p_minutos: 120 });
+  });
+
+  it("jogo zerado leva a conclusão e a nota; o início pode ficar em branco", async () => {
+    obterJogoIgdb.mockResolvedValue({ jogo: { id: 1, name: "Celeste" }, duracaoSegundos: null });
+    rpc.mockResolvedValue({ data: "id", error: null });
+    const r = await adicionar(req("/api/jogos", { ...pedido, status: "concluido", concluidoEm: "2019-11-04", nota: 5, minutos: 600 }));
+    expect(r.status).toBe(201);
+    expect(rpc.mock.calls[0]![1]).toMatchObject({ p_status: "concluido", p_iniciado_em: null, p_concluido_em: "2019-11-04", p_nota: 5, p_minutos: 600 });
+  });
+
+  it("recusa zerado sem data, datas invertidas e datas no futuro", async () => {
+    const zerado = { ...pedido, status: "concluido" };
+    const semData = await adicionar(req("/api/jogos", zerado));
+    expect(semData.status).toBe(400);
+    expect((await semData.json()).mensagem).toBe("Informe quando você zerou o jogo");
+    expect((await adicionar(req("/api/jogos", { ...zerado, iniciadoEm: "2020-01-10", concluidoEm: "2020-01-01" }))).status).toBe(400);
+    expect((await adicionar(req("/api/jogos", { ...zerado, concluidoEm: "2999-01-01" }))).status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("jogo repetido volta como conflito com a mensagem do banco", async () => {

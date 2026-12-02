@@ -48,8 +48,16 @@ describe("validações", () => {
     expect(termoDeBuscaSchema.safeParse("ha").success).toBe(true);
   });
   it("escapa aspas para o IGDB", () => expect(escaparBusca('o "jogo"')).toBe('o \\"jogo\\"'));
+  const pedido = { idExterno: 1, plataformaId: "pc", status: "quero_jogar" as const, prioridade: "alta" as const, iniciadoEm: null, concluidoEm: null, nota: null, minutos: 0 };
   it("o pedido de adicionar é validado", () => {
-    expect(pedidoAdicionarSchema.safeParse({ idExterno: 1, plataformaId: "pc", status: "quero_jogar", prioridade: "alta", iniciadoEm: null, minutos: 0 }).success).toBe(true);
-    expect(pedidoAdicionarSchema.safeParse({ idExterno: 1, plataformaId: "pc", status: "zerado", prioridade: null, iniciadoEm: null, minutos: 0 }).success).toBe(false);
+    expect(pedidoAdicionarSchema.safeParse(pedido).success).toBe(true);
+    expect(pedidoAdicionarSchema.safeParse({ ...pedido, status: "zerado" }).success).toBe(false);
+  });
+  it("zerado sem início (“não lembro”) vale; sem conclusão, não", () => {
+    expect(pedidoAdicionarSchema.safeParse({ ...pedido, status: "concluido", concluidoEm: "2019-11-04", nota: 5 }).success).toBe(true);
+    expect(pedidoAdicionarSchema.safeParse({ ...pedido, status: "concluido" }).error?.issues[0]?.message).toBe("Informe quando você zerou o jogo");
+  });
+  it("conclusão antes do início é recusada", () => {
+    expect(pedidoAdicionarSchema.safeParse({ ...pedido, status: "concluido", iniciadoEm: "2020-05-01", concluidoEm: "2020-01-01" }).error?.issues[0]?.message).toBe("A data em que você zerou está antes da data em que começou");
   });
 });

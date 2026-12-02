@@ -1,3 +1,4 @@
+import { hojeEmSaoPaulo } from "./datas";
 import { formatarMinutos } from "./tempo";
 import { NOME_DO_STATUS, type Data, type Status } from "./tipos";
 
@@ -27,7 +28,20 @@ export interface ItemLinhaDoTempo {
   status: Status;
 }
 
-const diaDe = (momento: string) => momento.slice(0, 10);
+/** Momento em que o evento aconteceu, no dia de São Paulo. */
+const diaDe = (momento: string) => {
+  const d = new Date(momento);
+  return Number.isNaN(d.getTime()) ? momento.slice(0, 10) : hojeEmSaoPaulo(d);
+};
+
+/** A entrada na toca conta o que aconteceu naquele dia (a data é a real: conclusão, início ou cadastro). */
+const TITULO_DA_ENTRADA: Record<Status, string> = {
+  quero_jogar: "Entrou na toca",
+  jogando: "Começou a jogar",
+  concluido: "Zerou o jogo",
+  pausado: "Entrou na toca",
+  abandonado: "Entrou na toca",
+};
 
 /**
  * Junta sessões e mudanças de status numa linha do tempo, do mais recente ao mais antigo.
@@ -42,8 +56,8 @@ export function montarLinhaDoTempo(historico: readonly EventoDeStatus[], sessoes
       data: diaDe(h.em),
       ordem: h.em,
       tipo: h.de === null ? "inicio" : "status",
-      titulo: h.de === null ? "Entrou na toca" : `${NOME_DO_STATUS[h.de]} → ${NOME_DO_STATUS[h.para]}`,
-      nota: h.de === null ? `Como “${NOME_DO_STATUS[h.para]}”.` : "",
+      titulo: h.de === null ? TITULO_DA_ENTRADA[h.para] : `${NOME_DO_STATUS[h.de]} → ${NOME_DO_STATUS[h.para]}`,
+      nota: h.de === null && (h.para === "quero_jogar" || h.para === "pausado" || h.para === "abandonado") ? `Como “${NOME_DO_STATUS[h.para]}”.` : "",
       status: h.para,
     });
   }

@@ -23,12 +23,12 @@ describe("serviço do catálogo", () => {
 
   it("sem internet avisa de forma clara", async () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
-    await expect(adicionarJogo({ idExterno: 1, plataformaId: "pc", status: "quero_jogar", prioridade: null, iniciadoEm: null, minutos: 0 })).rejects.toThrow("Sem conexão com a internet");
+    await expect(adicionarJogo({ idExterno: 1, plataformaId: "pc", status: "quero_jogar", prioridade: null, iniciadoEm: null, concluidoEm: null, nota: null, minutos: 0 })).rejects.toThrow("Sem conexão com a internet");
   });
 
   it("adiciona e devolve o id", async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ id: "abc" }), { status: 201 }));
-    expect(await adicionarJogo({ idExterno: 1, plataformaId: "pc", status: "quero_jogar", prioridade: "alta", iniciadoEm: null, minutos: 0 })).toBe("abc");
+    expect(await adicionarJogo({ idExterno: 1, plataformaId: "pc", status: "quero_jogar", prioridade: "alta", iniciadoEm: null, concluidoEm: null, nota: null, minutos: 0 })).toBe("abc");
     expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toMatchObject({ idExterno: 1, prioridade: "alta" });
   });
 });

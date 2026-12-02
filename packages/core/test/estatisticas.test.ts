@@ -37,6 +37,7 @@ describe("calcularEstatisticas — um ano", () => {
     expect(e.destaques.generoFavorito).toEqual({ nome: "Exploração", total: 1 });
     // (34 + 102 + 3) / 3 = 46 dias
     expect(e.destaques.diasParaZerar).toBe(46);
+    expect(e.destaques.baseDiasParaZerar).toBe(3);
   });
 });
 

@@ -1,0 +1,40 @@
+name: Migrações do banco
+
+# Aplica no Supabase as migrações novas de supabase/migrations a cada push na main.
+# O CLI guarda no banco quais já rodaram, então só as que faltam são aplicadas.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+  workflow_dispatch:
+
+# Nunca duas ao mesmo tempo no mesmo banco.
+concurrency:
+  group: migracoes-producao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrar:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+
+      - name: Ligar ao projeto
+        run: supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_REF }}
+
+      - name: Migrações pendentes
+        run: supabase migration list
+
+      - name: Aplicar
+        run: supabase db push --yes

@@ -114,7 +114,7 @@ export function TelaEstatisticas() {
           cor="sp.primaria"
         />
         <Numero rotulo="Nota média" valor={e.notaMedia === null ? "—" : `${String(e.notaMedia).replace(".", ",")} ♥`} dica={e.avaliados ? `em ${plural(e.avaliados, "jogo avaliado", "jogos avaliados")}` : "nenhum jogo avaliado"} cor="sp.secundaria" />
-        <Numero rotulo="Tempo médio para zerar" valor={e.destaques.diasParaZerar === null ? "—" : formatarDias(e.destaques.diasParaZerar)} dica="do começo ao fim" cor="sp.status.quero_jogar.base" />
+        <Numero rotulo="Tempo médio para zerar" valor={e.destaques.diasParaZerar === null ? "—" : formatarDias(e.destaques.diasParaZerar)} dica={e.destaques.baseDiasParaZerar ? `do começo ao fim · ${e.destaques.baseDiasParaZerar === 1 ? "1 jogo" : `${e.destaques.baseDiasParaZerar} jogos`} com as duas datas` : "precisa das duas datas"} cor="sp.status.quero_jogar.base" />
       </Box>
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" }, gap: 6 }}>

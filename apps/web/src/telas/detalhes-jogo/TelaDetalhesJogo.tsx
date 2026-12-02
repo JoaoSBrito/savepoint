@@ -6,12 +6,13 @@ import MenuItem from "@mui/material/MenuItem";
 import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { formatarMinutos, NOME_DA_PRIORIDADE, PRIORIDADES, type Prioridade } from "@savepoint/core";
+import { formatarMinutos, hojeEmSaoPaulo, NOME_DA_PRIORIDADE, PRIORIDADES, type Prioridade } from "@savepoint/core";
 import { BotaoPixel, cantos, CapaJogo, ContadorNumerico, ControleSegmentado, Coracoes, EstadoErro, EstadoVazio, IconePixel, LogoSavePoint, Painel, fontes } from "@savepoint/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BotoesStatus } from "@/componentes/BotoesStatus";
+import { CampoData } from "@/componentes/CampoData";
 import { DialogoSessao } from "@/componentes/DialogoSessao";
 import { useAtualizarJogo, useJogo, useMudarStatus, usePlataformas, useRemoverJogo } from "@/hooks/useJogos";
 import type { CamposEditaveis, Jogo } from "@/services/jogos";
@@ -72,23 +73,18 @@ function Anotacoes({ jogo, salvar }: { jogo: Jogo; salvar: (campos: Partial<Camp
   );
 }
 
-/** Campo de data que salva ao sair dele. */
-function CampoData({ rotulo, valor, onSalvar }: { rotulo: string; valor: string | null; onSalvar: (v: string | null) => void }) {
-  const [local, setLocal] = useState(valor ?? "");
-  useEffect(() => setLocal(valor ?? ""), [valor]);
+/** Aviso dos jogos cadastrados como Concluído antes do “Não lembro”: a conclusão pode ser o dia do cadastro. */
+function RevisarConclusao({ onConfirmar }: { onConfirmar: () => void }) {
   return (
-    <TextField
-      type="date"
-      label={rotulo}
-      value={local}
-      onChange={(e) => setLocal(e.target.value)}
-      onBlur={() => {
-        const novo = local || null;
-        if (novo !== valor) onSalvar(novo);
-      }}
-      slotProps={{ inputLabel: { shrink: true } }}
-      fullWidth
-    />
+    <Box role="status" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 3, p: 4, bgcolor: (t) => t.vars!.palette.sp.status.pausado.fundo, clipPath: cantos(6) }}>
+      <Box sx={{ flex: "1 1 260px", display: "flex", flexDirection: "column", gap: 0.5 }}>
+        <Box component="strong">Confira quando você zerou</Box>
+        <Typography sx={{ fontSize: 14 }}>Essa data foi preenchida com o dia em que o jogo entrou na toca. Se não for o dia certo, escolha outra data abaixo.</Typography>
+      </Box>
+      <Button onClick={onConfirmar} sx={{ border: 2, borderColor: "sp.borda", color: "text.primary", px: 4, minHeight: 40 }}>
+        A data está certa
+      </Button>
+    </Box>
   );
 }
 
@@ -103,7 +99,9 @@ function Conteudo({ jogo }: { jogo: Jogo }) {
   const { mutate } = atualizar;
   const salvar = useCallback((campos: Partial<CamposEditaveis>) => mutate({ id: jogo.id, campos }), [mutate, jogo.id]);
 
-  const dataInvertida = jogo.iniciadoEm && jogo.concluidoEm && jogo.concluidoEm < jogo.iniciadoEm;
+  const hoje = hojeEmSaoPaulo();
+  const zerado = jogo.status === "concluido";
+  const dataInvertida = Boolean(jogo.iniciadoEm && jogo.concluidoEm && jogo.concluidoEm < jogo.iniciadoEm);
   const opcoesPlataforma = plataformas.data ?? [{ id: jogo.plataformaId, nome: jogo.plataformaNome }];
   const duracao = jogo.duracaoMediaMin ? `~${Math.round(jogo.duracaoMediaMin / 60)} h (história)` : "—";
 
@@ -205,15 +203,25 @@ function Conteudo({ jogo }: { jogo: Jogo }) {
             </Box>
           </Box>
 
-          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 4 }}>
-            <CampoData rotulo="Comecei em" valor={jogo.iniciadoEm} onSalvar={(iniciadoEm) => salvar({ iniciadoEm })} />
-            <CampoData rotulo="Zerei em" valor={jogo.concluidoEm} onSalvar={(concluidoEm) => salvar({ concluidoEm })} />
-          </Box>
-          {dataInvertida && (
-            <Typography role="alert" sx={{ mt: -3, fontSize: 13, fontWeight: 600, color: "sp.alerta" }}>
-              A data em que você zerou está antes da data em que começou. Confira as duas.
-            </Typography>
-          )}
+          {jogo.status !== "quero_jogar" || jogo.iniciadoEm || jogo.concluidoEm ? (
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 5 }}>
+              <CampoData rotulo="Comecei em" valor={jogo.iniciadoEm} onChange={(iniciadoEm) => salvar({ iniciadoEm })} hoje={hoje} />
+              {(zerado || jogo.concluidoEm) && (
+                <>
+                  {jogo.revisarConclusao && zerado && <RevisarConclusao onConfirmar={() => salvar({ revisarConclusao: false })} />}
+                  <CampoData
+                    rotulo="Zerei em"
+                    valor={jogo.concluidoEm}
+                    onChange={(concluidoEm) => salvar({ concluidoEm })}
+                    hoje={hoje}
+                    permitirNaoLembro={!zerado}
+                    minimo={jogo.iniciadoEm}
+                    erro={dataInvertida ? "A data em que você zerou está antes da data em que começou. Confira as duas." : null}
+                  />
+                </>
+              )}
+            </Box>
+          ) : null}
 
           <Anotacoes key={jogo.id} jogo={jogo} salvar={salvar} />
           <LinhaDoTempo jogoId={jogo.id} onRegistrar={() => setRegistrando(true)} />

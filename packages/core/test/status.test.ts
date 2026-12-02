@@ -14,10 +14,15 @@ describe("aplicarStatus", () => {
     expect(aplicarStatus(jogando, "concluido", HOJE, 5)).toEqual({ status: "concluido", iniciadoEm: "2026-03-12", concluidoEm: HOJE, posicaoFila: null });
   });
 
-  it("concluir direto da fila preenche início e conclusão", () => {
+  it("concluir direto da fila preenche só a conclusão (o início é desconhecido)", () => {
     const r = aplicarStatus(naFila, "concluido", HOJE, 5);
-    expect(r.iniciadoEm).toBe(HOJE);
+    expect(r.iniciadoEm).toBeNull();
     expect(r.concluidoEm).toBe(HOJE);
+  });
+
+  it("despausar não inventa início: “não lembro” continua valendo", () => {
+    const pausado: CamposDeStatus = { status: "pausado", iniciadoEm: null, concluidoEm: null, posicaoFila: null };
+    expect(aplicarStatus(pausado, "jogando", HOJE, 0).iniciadoEm).toBeNull();
   });
 
   it("voltar para a fila coloca o jogo no fim", () => {

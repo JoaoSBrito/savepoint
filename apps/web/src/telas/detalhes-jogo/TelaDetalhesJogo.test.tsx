@@ -101,4 +101,24 @@ describe("TelaDetalhesJogo", () => {
     expect(screen.getByText("Esse jogo não está na sua toca")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ir para a biblioteca" })).toHaveAttribute("href", "/biblioteca");
   });
+
+  it("início “Não lembro” e a conclusão só aparece para zerados", async () => {
+    renderizar(<TelaDetalhesJogo jogoId={hk.id} />);
+    expect(screen.queryByRole("radiogroup", { name: "Zerei em" })).toBeNull();
+    const inicio = screen.getByRole("radiogroup", { name: "Comecei em" });
+    expect(within(inicio).getByRole("radio", { name: "Outra data…" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByLabelText("Comecei em: data")).toHaveValue("2026-03-12");
+    await userEvent.click(within(inicio).getByRole("radio", { name: "Não lembro" }));
+    expect(mutate).toHaveBeenLastCalledWith({ id: hk.id, campos: { iniciadoEm: null } });
+  });
+
+  it("zerado com a data para conferir mostra o aviso e confirma", async () => {
+    consulta = { ...consulta, data: { ...hk, status: "concluido", iniciadoEm: null, concluidoEm: "2026-11-01", revisarConclusao: true, nota: 5 } };
+    renderizar(<TelaDetalhesJogo jogoId={hk.id} />);
+    expect(screen.getByText("Confira quando você zerou")).toBeInTheDocument();
+    const fim = screen.getByRole("radiogroup", { name: "Zerei em" });
+    expect(within(fim).queryByRole("radio", { name: "Não lembro" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "A data está certa" }));
+    expect(mutate).toHaveBeenLastCalledWith({ id: hk.id, campos: { revisarConclusao: false } });
+  });
 });

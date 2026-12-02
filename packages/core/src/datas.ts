@@ -15,6 +15,11 @@ export function formatarData(data: Data): string {
   return `${dia}/${mes}/${ano}`;
 }
 
+/** “12/03” no ano de `hoje`; “04/11/2019” em outros anos. */
+export function formatarDataCurta(data: Data, hoje: Data): string {
+  return data.slice(0, 4) === hoje.slice(0, 4) ? formatarDiaMes(data) : formatarData(data);
+}
+
 /** “2026-03-12” → “12/03”. */
 export function formatarDiaMes(data: Data): string {
   const [, mes, dia] = data.split("-");

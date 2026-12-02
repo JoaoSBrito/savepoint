@@ -71,19 +71,49 @@ describe("TelaAdicionarJogo", () => {
     expect(within(grupo).getByRole("button", { name: "Nintendo Switch" })).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(screen.getByRole("radio", { name: "Alta" }));
     await userEvent.click(screen.getByRole("button", { name: "Salvar na toca" }));
-    expect(mutate).toHaveBeenCalledWith({ idExterno: 113112, plataformaId: "switch", status: "quero_jogar", prioridade: "alta", iniciadoEm: null, minutos: 0 }, expect.anything());
+    expect(mutate).toHaveBeenCalledWith({ idExterno: 113112, plataformaId: "switch", status: "quero_jogar", prioridade: "alta", iniciadoEm: null, concluidoEm: null, nota: null, minutos: 0 }, expect.anything());
     expect(push).toHaveBeenCalledWith("/jogos/novo-id");
   });
 
-  it("começando a jogar pede a data e as horas, e esconde a prioridade", async () => {
+  it("jogando começa hoje por padrão, mas aceita “Não lembro”", async () => {
     renderizar(<TelaAdicionarJogo />);
     await buscarEEscolher("Hades");
     await userEvent.click(screen.getByRole("radio", { name: "Jogando" }));
     expect(screen.queryByRole("radiogroup", { name: "Prioridade na fila" })).toBeNull();
-    expect(screen.getByLabelText("Comecei em")).toBeInTheDocument();
+    const inicio = screen.getByRole("radiogroup", { name: "Comecei em" });
+    expect(within(inicio).getByRole("radio", { name: "Hoje" })).toBeChecked();
     await userEvent.click(screen.getByRole("button", { name: "Mais 1 hora" }));
     await userEvent.click(screen.getByRole("button", { name: "Salvar na toca" }));
-    expect(mutate.mock.calls[0]![0]).toMatchObject({ status: "jogando", prioridade: null, minutos: 60, iniciadoEm: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    expect(mutate.mock.calls[0]![0]).toMatchObject({ status: "jogando", prioridade: null, minutos: 60, concluidoEm: null, iniciadoEm: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    await userEvent.click(within(inicio).getByRole("radio", { name: "Não lembro" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar na toca" }));
+    expect(mutate.mock.calls[1]![0]).toMatchObject({ status: "jogando", iniciadoEm: null });
+  });
+
+  it("zerado: início “Não lembro”, conclusão obrigatória, nota e outra data", async () => {
+    renderizar(<TelaAdicionarJogo />);
+    await buscarEEscolher("Hades");
+    await userEvent.click(screen.getByRole("radio", { name: "Concluído" }));
+    expect(within(screen.getByRole("radiogroup", { name: "Comecei em" })).getByRole("radio", { name: "Não lembro" })).toBeChecked();
+    const fim = screen.getByRole("radiogroup", { name: "Zerei em" });
+    expect(within(fim).queryByRole("radio", { name: "Não lembro" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Salvar na toca" }));
+    expect(mutate).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Escolha quando você zerou.");
+    await userEvent.click(within(fim).getByRole("radio", { name: "Outra data…" }));
+    await userEvent.type(screen.getByLabelText("Zerei em: data"), "2019-11-04");
+    await userEvent.click(screen.getByRole("radio", { name: /4 corações|4 de 5/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar na toca" }));
+    expect(mutate.mock.calls[0]![0]).toMatchObject({ status: "concluido", iniciadoEm: null, concluidoEm: "2019-11-04", nota: 4 });
+  });
+
+  it("“Salvar e adicionar outro” volta para a busca vazia", async () => {
+    mutate.mockImplementation((_p, { onSuccess }) => onSuccess("novo-id"));
+    renderizar(<TelaAdicionarJogo />);
+    await buscarEEscolher("Hades");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar e adicionar outro" }));
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByRole("textbox", { name: "Nome do jogo" })).toHaveValue("");
   });
 
   it("não oferece plataformas em que o jogo já está", async () => {

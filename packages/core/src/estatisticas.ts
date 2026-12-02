@@ -52,6 +52,8 @@ export interface Estatisticas<T extends JogoParaEstatisticas> {
     melhorAvaliado: T | null;
     /** Média de dias entre começar e zerar. */
     diasParaZerar: number | null;
+    /** Quantos jogos têm as duas datas (os de início “não lembro” ficam de fora). */
+    baseDiasParaZerar: number;
   };
 }
 
@@ -114,6 +116,7 @@ export function calcularEstatisticas<T extends JogoParaEstatisticas>(jogos: read
       generoFavorito: genero ? { nome: genero[0], total: genero[1] } : null,
       melhorAvaliado,
       diasParaZerar: duracoes.length ? Math.round(duracoes.reduce((t, d) => t + d, 0) / duracoes.length) : null,
+      baseDiasParaZerar: duracoes.length,
     },
   };
 }

@@ -43,6 +43,8 @@ export interface Jogo {
   atualizadoEm: string;
   /** Dia da última sessão registrada. */
   ultimaSessaoEm: Data | null;
+  /** A conclusão foi preenchida com o dia do cadastro e precisa ser conferida. */
+  revisarConclusao: boolean;
 }
 
 /** O que dá para mudar num jogo pela tela de Detalhes. */
@@ -55,6 +57,7 @@ export interface CamposEditaveis {
   iniciadoEm: Data | null;
   concluidoEm: Data | null;
   anotacoes: string;
+  revisarConclusao: boolean;
 }
 
 export function deLinha(l: JogoLinha): Jogo {
@@ -81,6 +84,7 @@ export function deLinha(l: JogoLinha): Jogo {
     criadoEm: l.criado_em,
     atualizadoEm: l.atualizado_em,
     ultimaSessaoEm: l.ultima_sessao_em,
+    revisarConclusao: l.revisar_conclusao,
   };
 }
 
@@ -93,6 +97,7 @@ const COLUNAS: Record<keyof CamposEditaveis, string> = {
   iniciadoEm: "iniciado_em",
   concluidoEm: "concluido_em",
   anotacoes: "anotacoes",
+  revisarConclusao: "revisar_conclusao",
 };
 
 export function paraColunas(campos: Partial<CamposEditaveis>): Record<string, unknown> {

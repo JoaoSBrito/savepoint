@@ -27,7 +27,7 @@ Monorepo pnpm + Turborepo:
 2. Cole o conteúdo de `supabase/migrations/0001_inicial.sql` e clique em **Run**. Deve aparecer “Success. No rows returned”.
 3. Abra outra query, cole `supabase/migrations/0002_funcoes.sql` e clique em **Run**.
 
-As migrações seguem a ordem do número. Nas próximas etapas, rode só os arquivos novos.
+E assim por diante, até o último número em `supabase/migrations`. As migrações seguem a ordem do número; depois, rode só os arquivos novos.
 
 ### 3. Deixar o cadastro fechado (o app é só seu)
 
@@ -101,7 +101,31 @@ comentadas no fim do arquivo (sem os `--`).
    - **Redirect URLs:** adicione `https://SEU-ENDERECO.vercel.app/**` e mantenha `http://localhost:3000/**` para o desenvolvimento.
 6. Abra o endereço, entre e confira: Início, adicionar um jogo pela busca, registrar uma sessão e trocar o tema.
 
-Daí em diante, cada `git push` na `main` publica sozinho. Mudanças no banco continuam manuais: rode a migração nova no SQL Editor **antes** de subir o código que depende dela.
+Daí em diante, cada `git push` na `main` publica sozinho, e as migrações novas também (veja abaixo).
+
+## Migrações automáticas (GitHub Actions)
+
+O workflow `.github/workflows/migracoes.yml` (“Migrações do banco”) roda a cada push na `main` que mexa em `supabase/migrations/`, e também pelo botão **Run workflow**. Ele usa o CLI do Supabase (`supabase db push`), que guarda no próprio banco quais migrações já rodaram e aplica só as que faltam.
+
+**Configurar uma vez:**
+
+1. **Token da conta:** no Supabase, avatar → **Account → Access Tokens → Generate new token** (nome `github-actions-savepoint`). Começa com `sbp_` e só aparece uma vez.
+2. **Segredos no GitHub:** no repositório, **Settings → Secrets and variables → Actions → New repository secret**, um para cada:
+   - `SUPABASE_ACCESS_TOKEN`: o token do passo 1;
+   - `SUPABASE_DB_PASSWORD`: a senha do banco criada com o projeto (dá para redefinir em **Project Settings → Database**);
+   - `SUPABASE_PROJECT_REF`: o código do projeto, o trecho antes de `.supabase.co` na Project URL.
+3. **Histórico das migrações já rodadas à mão:** as que foram aplicadas pelo SQL Editor não constam no histórico do CLI, e o workflow tentaria rodá-las de novo. Rode no SQL Editor, listando só as que você já aplicou:
+   ```sql
+   create schema if not exists supabase_migrations;
+   create table if not exists supabase_migrations.schema_migrations (version text not null primary key, statements text[], name text);
+   insert into supabase_migrations.schema_migrations (version, name) values
+     ('0001', 'inicial'), ('0002', 'funcoes'), ('0003', 'view_id_externo'), ('0004', 'ultima_sessao'), ('0005', 'backup')
+   on conflict do nothing;
+   ```
+
+**No dia a dia:** crie a migração nova com o próximo número em `supabase/migrations/` e faça o push. Na aba **Actions**, “Migrações do banco” deve terminar em verde. Não rode a mesma migração também no SQL Editor; se rodar, registre-a no histórico com um `insert` como o do passo 3.
+
+O deploy da Vercel e a migração rodam ao mesmo tempo, então por um ou dois minutos o app novo pode estar no ar antes do banco. Para mudanças que quebram o app antigo, rode o workflow (ou a migração) antes do push do código.
 
 ### Se algo der errado
 
@@ -111,7 +135,9 @@ Daí em diante, cada `git push` na `main` publica sozinho. Mudanças no banco co
 | Entrar não funciona só em produção | Site URL e Redirect URLs do Supabase (passo 5) |
 | “A busca ainda não foi configurada” | `IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET` na Vercel |
 | “A base de jogos não respondeu” | O secret da Twitch pode ter sido trocado: gere outro e atualize a Vercel |
-| Erro de coluna ou função inexistente | Alguma migração não foi rodada (confira 0001 a 0005) |
+| Erro de coluna ou função inexistente | Alguma migração não foi rodada: veja “Migrações do banco” na aba Actions |
+| Workflow falha em `supabase link` | Segredos `SUPABASE_ACCESS_TOKEN` (começa com `sbp_`) ou `SUPABASE_PROJECT_REF` |
+| Workflow falha em `db push` com “already exists” | Migração rodada à mão e fora do histórico: passo 3 das migrações automáticas |
 
 ## Comandos
 
@@ -124,14 +150,17 @@ pnpm build       # build de produção
 ## Regras de negócio importantes
 
 - **Tempo** é guardado em minutos (o modal de sessão trabalha com passos de 15 min).
-- **Mudar o status** preenche as datas sozinho: a primeira vez em “Jogando” grava o início, “Concluído” grava a conclusão, e só “Quero jogar” tem posição na fila. A regra está no `core` (`status.ts`) e repetida num gatilho do banco.
-- **Registrar sessão** soma os minutos e, se o jogo estava na fila, pausado ou abandonado, coloca em “Jogando”. Com “Zerei”, conclui com a nota, usando a data da sessão.
+- **Datas e “Não lembro”**: o início e a conclusão podem ficar sem data. Ao adicionar, “Jogando” sugere *Hoje*; “Concluído”, “Pausado” e “Abandonado” sugerem *Não lembro* no início; “Concluído” exige o dia em que você zerou (*Hoje* ou *Outra data…*). O app nunca inventa uma data ao cadastrar.
+- **Mudar o status** depois de cadastrado: sair da fila para “Jogando” grava o início como hoje (se estiver vazio) e “Concluído” grava a conclusão como hoje (se estiver vazia). Despausar ou retomar um abandonado não inventa início. Só “Quero jogar” tem posição na fila. A regra está no `core` (`status.ts`) e repetida num gatilho do banco.
+- **Conclusões para conferir**: jogos cadastrados como Concluído antes da migração 0006 tinham a conclusão preenchida com o dia do cadastro. Eles aparecem num aviso na Biblioteca; nos Detalhes, escolha o dia certo ou toque em “A data está certa”.
+- **Linha do tempo** usa a data real: um jogo cadastrado já zerado aparece como “Zerou o jogo” no dia da conclusão (com o ano, quando não é o atual).
+- **Registrar sessão** soma os minutos e, se o jogo estava na fila, pausado ou abandonado, coloca em “Jogando” (a primeira sessão de um jogo da fila marca o início). Com “Zerei”, conclui com a nota, usando a data da sessão.
 - **O catálogo** (cópia dos dados do IGDB) é compartilhado e só é gravado pela função `adicionar_jogo`.
 - **Adicionar um jogo** passa pelo servidor do app (`/api/jogos`), que busca os dados de novo no IGDB: capa e título nunca vêm do navegador.
 - **Primeiro acesso**: sem jogos e sem plataformas escolhidas, o Início leva para `/primeiros-passos`.
 - **Horas do ano** no Início somam as sessões registradas naquele ano (ajustes manuais de horas nos Detalhes não têm data, então não entram).
 - **Kanban**: arrastar entre colunas muda o status (no celular, pelo menu ⋯). A ordem da coluna “Quero jogar” é a fila e alimenta os “Próximos da fila” do Início; com filtros ligados ela não pode ser reordenada, para não salvar uma fila incompleta.
-- **Estatísticas**: num ano, os zerados contam pela data de conclusão e as horas pelas sessões do ano; em “Sempre”, as horas somam o total de cada jogo. Status e plataformas mostram sempre a biblioteca inteira, hoje.
+- **Estatísticas**: o tempo médio para zerar só usa jogos com as duas datas, e mostra quantos são. Num ano, os zerados contam pela data de conclusão e as horas pelas sessões do ano; em “Sempre”, as horas somam o total de cada jogo. Status e plataformas mostram sempre a biblioteca inteira, hoje.
 - **Tema**: fica salvo na conta (perfis.tema) e também no navegador, para a página não piscar ao abrir.
 - **Backup**: o JSON (formato `savepoint-backup`, versão 1) traz jogos, sessões, histórico, plataformas, tema e meta. Importar valida o arquivo antes e mostra um resumo; “Mesclar” só acrescenta jogos que faltam, “Substituir” troca a biblioteca inteira. Tudo numa transação: se algo falhar, nada muda. A planilha (.csv) é só para consulta.
 - **Acessibilidade**: auditada com axe-core em todas as telas, nas duas larguras e nos dois temas (zero violações WCAG 2.1 AA). As cores de texto têm testes de contraste em `packages/ui/test/tokens.test.ts`: ao mexer na paleta, rode os testes.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entrarSchema, formatarData, formatarDiaMes, hojeEmSaoPaulo } from "../src";
+import { entrarSchema, formatarData, formatarDataCurta, formatarDiaMes, hojeEmSaoPaulo } from "../src";
 
 describe("datas", () => {
   it("usa o fuso de São Paulo", () => {
@@ -9,6 +9,8 @@ describe("datas", () => {
   it("formata para o padrão brasileiro", () => {
     expect(formatarData("2026-03-12")).toBe("12/03/2026");
     expect(formatarDiaMes("2026-03-12")).toBe("12/03");
+    expect(formatarDataCurta("2026-03-12", "2026-12-02")).toBe("12/03");
+    expect(formatarDataCurta("2019-11-04", "2026-12-02")).toBe("04/11/2019");
   });
 });
 
