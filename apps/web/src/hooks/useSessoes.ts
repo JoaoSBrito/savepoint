@@ -4,11 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatarHoras, type NovaSessao } from "@savepoint/core";
 import { mensagemDoErro } from "@/lib/erros";
 import type { Jogo } from "@/services/jogos";
-import { listarSessoesDoAno, registrarSessao, type ResultadoSessao } from "@/services/sessoes";
+import { listarSessoesDoAno, listarTodasSessoes, registrarSessao, type ResultadoSessao } from "@/services/sessoes";
 import { useAvisos } from "@/stores/avisos";
 import { chaves, mensagemDoStatus } from "./useJogos";
 
 export const chaveSessoesDoAno = (ano: number) => ["sessoes-do-ano", ano] as const;
+
+export function useTodasSessoes() {
+  return useQuery({ queryKey: ["sessoes-do-ano", "todas"], queryFn: listarTodasSessoes });
+}
 
 export function useSessoesDoAno(ano: number) {
   return useQuery({ queryKey: chaveSessoesDoAno(ano), queryFn: () => listarSessoesDoAno(ano) });

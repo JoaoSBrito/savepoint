@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { AvisoGlobal } from "../AvisoGlobal";
+import { SincronizarTema } from "../SincronizarTema";
 import { HREF_ADICIONAR, ITENS_NAVEGACAO, itemAtivo } from "./itens";
 
 function MenuLateral({ caminho }: { caminho: string }) {
@@ -168,6 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </Box>
       <AvisoGlobal />
+      <SincronizarTema />
     </Box>
   );
 }

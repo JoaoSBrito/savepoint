@@ -49,6 +49,7 @@ export const perfilSchema = z.object({
   id: z.uuid(),
   tema: temaSchema,
   meta_anual: z.number().int().positive().nullable(),
+  ultimo_backup_em: z.string().nullable(),
 });
 export type PerfilLinha = z.infer<typeof perfilSchema>;
 

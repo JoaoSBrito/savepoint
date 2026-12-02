@@ -101,6 +101,9 @@ pnpm build       # build de produção
 - **Primeiro acesso**: sem jogos e sem plataformas escolhidas, o Início leva para `/primeiros-passos`.
 - **Horas do ano** no Início somam as sessões registradas naquele ano (ajustes manuais de horas nos Detalhes não têm data, então não entram).
 - **Kanban**: arrastar entre colunas muda o status (no celular, pelo menu ⋯). A ordem da coluna “Quero jogar” é a fila e alimenta os “Próximos da fila” do Início; com filtros ligados ela não pode ser reordenada, para não salvar uma fila incompleta.
+- **Estatísticas**: num ano, os zerados contam pela data de conclusão e as horas pelas sessões do ano; em “Sempre”, as horas somam o total de cada jogo. Status e plataformas mostram sempre a biblioteca inteira, hoje.
+- **Tema**: fica salvo na conta (perfis.tema) e também no navegador, para a página não piscar ao abrir.
+- **Backup**: o JSON (formato `savepoint-backup`, versão 1) traz jogos, sessões, histórico, plataformas, tema e meta. Importar valida o arquivo antes e mostra um resumo; “Mesclar” só acrescenta jogos que faltam, “Substituir” troca a biblioteca inteira. Tudo numa transação: se algo falhar, nada muda. A planilha (.csv) é só para consulta.
 - **Lembrete de pausados**: um jogo pausado há 30 dias ou mais aparece no Início; “Agora não” esconde por 7 dias neste navegador.
 
 ## Etapas
@@ -110,5 +113,5 @@ pnpm build       # build de produção
 3. ✅ Adicionar jogo com a busca no IGDB e o Onboarding
 4. ✅ Início e Registrar sessão, com a Linha do tempo
 5. ✅ Kanban
-6. Estatísticas e Ajustes (tema, plataformas, backup)
+6. ✅ Estatísticas e Ajustes (tema, plataformas, backup)
 7. Revisão visual e publicação na Vercel

@@ -9,4 +9,6 @@ export * from "./catalogo";
 export * from "./inicio";
 export * from "./sessao";
 export * from "./kanban";
+export * from "./estatisticas";
+export * from "./backup";
 export * from "./schemas/jogos";

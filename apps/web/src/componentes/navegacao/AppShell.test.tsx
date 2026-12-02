@@ -7,6 +7,7 @@ import { itemAtivo } from "./itens";
 
 let caminho = "/";
 vi.mock("next/navigation", () => ({ usePathname: () => caminho }));
+vi.mock("@/componentes/SincronizarTema", () => ({ SincronizarTema: () => null }));
 
 const renderizar = () => render(<ThemeProvider theme={tema}><AppShell><p>conteúdo</p></AppShell></ThemeProvider>);
 

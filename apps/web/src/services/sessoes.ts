@@ -31,3 +31,10 @@ export async function listarSessoesDoAno(ano: number): Promise<SessaoDoAno[]> {
   if (error) throw erroDeDados(error, "Não foi possível carregar as sessões.");
   return z.array(z.object({ jogado_em: z.string(), minutos: z.number().int() })).parse(data).map((l) => ({ jogadoEm: l.jogado_em, minutos: l.minutos }));
 }
+
+/** Todas as sessões (só dia e tempo), para as estatísticas. */
+export async function listarTodasSessoes(): Promise<SessaoDoAno[]> {
+  const { data, error } = await supabaseNavegador().from("sessoes").select("jogado_em, minutos");
+  if (error) throw erroDeDados(error, "Não foi possível carregar as sessões.");
+  return z.array(z.object({ jogado_em: z.string(), minutos: z.number().int() })).parse(data).map((l) => ({ jogadoEm: l.jogado_em, minutos: l.minutos }));
+}

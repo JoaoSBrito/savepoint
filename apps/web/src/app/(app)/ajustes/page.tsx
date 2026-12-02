@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
-import { BotaoSair } from "@/componentes/BotaoSair";
-import { TelaEmBreve } from "@/componentes/TelaEmBreve";
+import { usuarioAtual } from "@/lib/supabase/server";
+import { TelaAjustes } from "@/telas/ajustes/TelaAjustes";
 
 export const metadata: Metadata = { title: "Configurações" };
 
-export default function Pagina() {
-  return (
-    <TelaEmBreve titulo="Configurações" etapa={6}>
-      <BotaoSair />
-    </TelaEmBreve>
-  );
+export default async function Pagina() {
+  const usuario = await usuarioAtual();
+  return <TelaAjustes email={usuario?.email ?? null} />;
 }
