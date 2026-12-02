@@ -125,7 +125,7 @@ function Conteudo({ jogo }: { jogo: Jogo }) {
           </Box>
           <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: "auto 1fr", gap: "8px 14px", alignItems: "center", fontSize: 14, flex: 1, minWidth: 0 }}>
             <Box component="dt" sx={{ fontWeight: 700, color: "text.secondary" }}>
-              <label htmlFor="campo-plataforma">Plataforma</label>
+              <span id="rotulo-plataforma">Plataforma</span>
             </Box>
             <Box component="dd" sx={{ m: 0 }}>
               <TextField
@@ -133,7 +133,7 @@ function Conteudo({ jogo }: { jogo: Jogo }) {
                 size="small"
                 value={jogo.plataformaId}
                 onChange={(e) => salvar({ plataformaId: e.target.value })}
-                slotProps={{ select: { id: "campo-plataforma" } }}
+                slotProps={{ select: { SelectDisplayProps: { "aria-labelledby": "rotulo-plataforma" } } }}
                 fullWidth
               >
                 {opcoesPlataforma.map((p) => (

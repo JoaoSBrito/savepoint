@@ -25,6 +25,12 @@ describe.each([
       expect(contraste(c.textoSuave, fundo)).toBeGreaterThanOrEqual(4.5);
     }
   });
+  it("terracota (links e destaques) legível em todos os fundos", () => {
+    for (const fundo of [c.fundo, c.superficie, c.superficie2, c.destaque]) expect(contraste(c.secundaria, fundo)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("alerta, erro e sucesso legíveis como texto", () => {
+    for (const cor of [c.alerta, c.erro, c.sucesso]) for (const fundo of [c.fundo, c.superficie]) expect(contraste(cor, fundo)).toBeGreaterThanOrEqual(4.5);
+  });
   it("texto do botão principal legível", () => expect(contraste(c.sobrePrimaria, c.primaria)).toBeGreaterThanOrEqual(4.5));
   it("texto do botão de perigo legível", () => expect(contraste(c.sobreErro, c.erro)).toBeGreaterThanOrEqual(4.5));
   it("todo status tem selo legível", () => {

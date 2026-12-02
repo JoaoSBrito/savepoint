@@ -83,6 +83,36 @@ Até a busca no IGDB chegar (etapa 3), dá para ver as telas com dados: abra
 São 10 jogos em todos os status, com duas sessões no Hollow Knight. Para apagar, rode as duas linhas
 comentadas no fim do arquivo (sem os `--`).
 
+## Publicar na Vercel
+
+1. **Subir o código para o GitHub** (repositório privado):
+   ```bash
+   git remote add origin git@github.com:SEU-USUARIO/savepoint.git
+   git push -u origin main
+   ```
+2. Em [vercel.com/new](https://vercel.com/new), importe o repositório e ajuste:
+   - **Root Directory:** `apps/web` (deixe marcado *Include files outside the root directory*, que já vem ligado).
+   - **Framework:** Next.js (detectado sozinho). Install e Build ficam no padrão; a Vercel usa o pnpm pelo `pnpm-lock.yaml`.
+3. Em **Environment Variables**, adicione as quatro (as mesmas do `.env.local`), marcando *Production* e *Preview*:
+   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET`.
+4. Clique em **Deploy**. No fim aparece o endereço, algo como `https://savepoint-xxxx.vercel.app`.
+5. **Avisar o Supabase do endereço novo:** em **Authentication → URL Configuration**:
+   - **Site URL:** o endereço da Vercel;
+   - **Redirect URLs:** adicione `https://SEU-ENDERECO.vercel.app/**` e mantenha `http://localhost:3000/**` para o desenvolvimento.
+6. Abra o endereço, entre e confira: Início, adicionar um jogo pela busca, registrar uma sessão e trocar o tema.
+
+Daí em diante, cada `git push` na `main` publica sozinho. Mudanças no banco continuam manuais: rode a migração nova no SQL Editor **antes** de subir o código que depende dela.
+
+### Se algo der errado
+
+| O que aparece | Onde olhar |
+|---|---|
+| Build falha com “Faltam NEXT_PUBLIC_SUPABASE_URL…” | Variáveis da Vercel (passo 3) e faça *Redeploy* |
+| Entrar não funciona só em produção | Site URL e Redirect URLs do Supabase (passo 5) |
+| “A busca ainda não foi configurada” | `IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET` na Vercel |
+| “A base de jogos não respondeu” | O secret da Twitch pode ter sido trocado: gere outro e atualize a Vercel |
+| Erro de coluna ou função inexistente | Alguma migração não foi rodada (confira 0001 a 0005) |
+
 ## Comandos
 
 ```bash
@@ -104,6 +134,7 @@ pnpm build       # build de produção
 - **Estatísticas**: num ano, os zerados contam pela data de conclusão e as horas pelas sessões do ano; em “Sempre”, as horas somam o total de cada jogo. Status e plataformas mostram sempre a biblioteca inteira, hoje.
 - **Tema**: fica salvo na conta (perfis.tema) e também no navegador, para a página não piscar ao abrir.
 - **Backup**: o JSON (formato `savepoint-backup`, versão 1) traz jogos, sessões, histórico, plataformas, tema e meta. Importar valida o arquivo antes e mostra um resumo; “Mesclar” só acrescenta jogos que faltam, “Substituir” troca a biblioteca inteira. Tudo numa transação: se algo falhar, nada muda. A planilha (.csv) é só para consulta.
+- **Acessibilidade**: auditada com axe-core em todas as telas, nas duas larguras e nos dois temas (zero violações WCAG 2.1 AA). As cores de texto têm testes de contraste em `packages/ui/test/tokens.test.ts`: ao mexer na paleta, rode os testes.
 - **Lembrete de pausados**: um jogo pausado há 30 dias ou mais aparece no Início; “Agora não” esconde por 7 dias neste navegador.
 
 ## Etapas
@@ -114,4 +145,4 @@ pnpm build       # build de produção
 4. ✅ Início e Registrar sessão, com a Linha do tempo
 5. ✅ Kanban
 6. ✅ Estatísticas e Ajustes (tema, plataformas, backup)
-7. Revisão visual e publicação na Vercel
+7. ✅ Revisão (acessibilidade, segurança) e publicação na Vercel

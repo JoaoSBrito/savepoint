@@ -95,7 +95,7 @@ function Colunas(p: KanbanProps) {
               })}
             >
               <Box sx={(t) => ({ display: "flex", alignItems: "center", justifyContent: "space-between", px: 1, pb: 1.5, borderBottom: `3px solid ${t.vars!.palette.sp.status[status].base}` })}>
-                <Box component="h3" sx={{ m: 0, display: "flex", alignItems: "center", gap: 2, fontFamily: fontes.pixel, fontWeight: 700, fontSize: 16 }}>
+                <Box component="h2" sx={{ m: 0, display: "flex", alignItems: "center", gap: 2, fontFamily: fontes.pixel, fontWeight: 700, fontSize: 16 }}>
                   <Box component="span" aria-hidden sx={(t) => ({ width: 10, height: 10, bgcolor: t.vars!.palette.sp.status[status].base })} />
                   {NOME_DO_STATUS[status]}
                 </Box>

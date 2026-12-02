@@ -125,7 +125,7 @@ export function TelaEstatisticas() {
                 <Box key={m.mes} sx={{ display: "flex", flexDirection: "column-reverse", gap: "3px", justifyContent: "flex-start", height: "100%" }}>
                   {m.jogos.map((j) => (
                     <Tooltip key={j.id} title={j.titulo} enterTouchDelay={0}>
-                      <Box tabIndex={0} aria-label={`${j.titulo}, zerado em ${m.mes}`} sx={{ height: `${Math.min(28, 150 / maiorMes)}px`, bgcolor: "sp.status.concluido.base", flexShrink: 0, "&:focus-visible": { outline: 2, outlineColor: "text.primary" } }} />
+                      <Box role="img" tabIndex={0} aria-label={`${j.titulo}, zerado em ${m.mes}`} sx={{ height: `${Math.min(28, 150 / maiorMes)}px`, bgcolor: "sp.status.concluido.base", flexShrink: 0, "&:focus-visible": { outline: 2, outlineColor: "text.primary" } }} />
                     </Tooltip>
                   ))}
                 </Box>
