@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { CapaJogo, ChipFiltro, ContadorNumerico, ControleSegmentado, Coracoes, SeletorStatus, tomDaCapa } from "../src";
+import { CapaJogo, ChipFiltro, CampoHoras, ContadorNumerico, ControleSegmentado, Coracoes, SeletorStatus, tomDaCapa } from "../src";
 import { renderizar } from "./renderizar";
 
 describe("Coracoes", () => {
@@ -99,5 +99,60 @@ describe("BlocosProgresso", () => {
     const { container } = renderizar(<BlocosProgresso fracao={0.7} rotulo="70% da duração média" />);
     expect(screen.getByRole("progressbar", { name: "70% da duração média" })).toHaveAttribute("aria-valuenow", "70");
     expect(container.querySelectorAll("[role=progressbar] > div")).toHaveLength(10);
+  });
+});
+
+describe("CampoHoras", () => {
+  function Controlado({ inicial = 0, maximo, onChange }: { inicial?: number; maximo?: number; onChange: (m: number) => void }) {
+    const [v, setV] = useState(inicial);
+    return (
+      <CampoHoras
+        valor={v}
+        onChange={(m) => {
+          setV(m);
+          onChange(m);
+        }}
+        rotulo="Horas jogadas"
+        passo={60}
+        maximo={maximo}
+        rotuloMenos="Menos 1 hora"
+        rotuloMais="Mais 1 hora"
+      />
+    );
+  }
+
+  it("digita horas e minutos", async () => {
+    const onChange = vi.fn();
+    renderizar(<Controlado onChange={onChange} />);
+    await userEvent.type(screen.getByLabelText("Horas jogadas: horas"), "120");
+    expect(onChange).toHaveBeenLastCalledWith(120 * 60);
+    await userEvent.type(screen.getByLabelText("Horas jogadas: minutos"), "30");
+    expect(onChange).toHaveBeenLastCalledWith(120 * 60 + 30);
+  });
+
+  it("ao sair, ajeita minutos demais e campo vazio; − / + continuam funcionando", async () => {
+    const onChange = vi.fn();
+    renderizar(<Controlado inicial={60} onChange={onChange} />);
+    const minutos = screen.getByLabelText("Horas jogadas: minutos");
+    await userEvent.type(minutos, "75");
+    await userEvent.tab();
+    expect(screen.getByLabelText("Horas jogadas: horas")).toHaveValue("2");
+    expect(minutos).toHaveValue("15");
+    await userEvent.click(screen.getByRole("button", { name: "Mais 1 hora" }));
+    expect(onChange).toHaveBeenLastCalledWith(195);
+    expect(screen.getByLabelText("Horas jogadas: horas")).toHaveValue("3");
+    await userEvent.clear(screen.getByLabelText("Horas jogadas: horas"));
+    await userEvent.tab();
+    expect(screen.getByLabelText("Horas jogadas: horas")).toHaveValue("0");
+    expect(onChange).toHaveBeenLastCalledWith(15);
+  });
+
+  it("respeita o máximo", async () => {
+    const onChange = vi.fn();
+    renderizar(<Controlado maximo={24 * 60} onChange={onChange} />);
+    await userEvent.type(screen.getByLabelText("Horas jogadas: horas"), "30");
+    await userEvent.tab();
+    expect(onChange).toHaveBeenLastCalledWith(24 * 60);
+    expect(screen.getByRole("button", { name: "Mais 1 hora" })).toBeDisabled();
   });
 });

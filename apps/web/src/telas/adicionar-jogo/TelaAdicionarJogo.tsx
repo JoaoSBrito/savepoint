@@ -4,8 +4,8 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { formatarMinutos, hojeEmSaoPaulo, NOME_DA_PRIORIDADE, PRIORIDADES, type Prioridade, type ResultadoBusca, type Status } from "@savepoint/core";
-import { BotaoPixel, CapaJogo, ChipFiltro, ContadorNumerico, ControleSegmentado, Coracoes, EstadoErro, IconePixel, Painel } from "@savepoint/ui";
+import { hojeEmSaoPaulo, NOME_DA_PRIORIDADE, PRIORIDADES, type Prioridade, type ResultadoBusca, type Status } from "@savepoint/core";
+import { BotaoPixel, CapaJogo, ChipFiltro, CampoHoras, ControleSegmentado, Coracoes, EstadoErro, IconePixel, Painel } from "@savepoint/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
@@ -117,6 +117,8 @@ function Escolhas({ jogo, nomeDaPlataforma, onTrocar, onAdicionarOutro }: { jogo
   const [nota, setNota] = useState<number | null>(null);
   const [minutos, setMinutos] = useState(0);
   const [tentou, setTentou] = useState(false);
+  const [inicioPendente, setInicioPendente] = useState(false);
+  const [conclusaoPendente, setConclusaoPendente] = useState(false);
   const plataformaEscolhida = plataforma ?? opcoes[0] ?? null;
 
   const setStatus = (s: Status) => {
@@ -129,11 +131,12 @@ function Escolhas({ jogo, nomeDaPlataforma, onTrocar, onAdicionarOutro }: { jogo
   const zerado = status === "concluido";
   const faltaConclusao = zerado && !conclusao;
   const invertida = zerado && Boolean(inicio && conclusao && conclusao < inicio);
-  const erroConclusao = invertida ? "A data em que você zerou está antes da data em que começou." : tentou && faltaConclusao ? "Escolha quando você zerou." : null;
+  const erroConclusao = invertida ? "A data em que você zerou está antes da data em que começou." : tentou && faltaConclusao && !conclusaoPendente ? "Escolha quando você zerou." : null;
+  const dataPendente = status !== "quero_jogar" && (inicioPendente || (zerado && conclusaoPendente));
 
   const salvar = (depois: "detalhes" | "outro") => {
     if (!plataformaEscolhida) return;
-    if (faltaConclusao || invertida) return setTentou(true);
+    if (faltaConclusao || invertida || dataPendente) return setTentou(true);
     adicionar.mutate(
       {
         idExterno: jogo.id_externo,
@@ -197,12 +200,12 @@ function Escolhas({ jogo, nomeDaPlataforma, onTrocar, onAdicionarOutro }: { jogo
 
       {status !== "quero_jogar" && (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 5 }}>
-          <CampoData key={`inicio-${status}`} rotulo="Comecei em" valor={inicio} onChange={setInicio} hoje={hoje} />
-          {zerado && <CampoData key="conclusao" rotulo="Zerei em" valor={conclusao} onChange={setConclusao} hoje={hoje} permitirNaoLembro={false} minimo={inicio} erro={erroConclusao} />}
+          <CampoData key={`inicio-${status}`} rotulo="Comecei em" valor={inicio} onChange={setInicio} hoje={hoje} onPendente={setInicioPendente} />
+          {zerado && <CampoData key="conclusao" rotulo="Zerei em" valor={conclusao} onChange={setConclusao} hoje={hoje} permitirNaoLembro={false} minimo={inicio} erro={erroConclusao} onPendente={setConclusaoPendente} />}
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 7, alignItems: "flex-end" }}>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
               <Rotulo>{zerado ? "Horas jogadas" : "Horas até agora"}</Rotulo>
-              <ContadorNumerico valor={minutos} onChange={setMinutos} passo={60} formatar={formatarMinutos} rotuloMenos="Menos 1 hora" rotuloMais="Mais 1 hora" />
+              <CampoHoras valor={minutos} onChange={setMinutos} rotulo={zerado ? "Horas jogadas" : "Horas até agora"} passo={60} rotuloMenos="Menos 1 hora" rotuloMais="Mais 1 hora" />
             </Box>
             {zerado && (
               <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>

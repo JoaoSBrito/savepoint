@@ -10,6 +10,7 @@ export * from "./componentes/CapaJogo";
 export * from "./componentes/Coracoes";
 export * from "./componentes/ControleSegmentado";
 export * from "./componentes/ContadorNumerico";
+export * from "./componentes/CampoHoras";
 export * from "./componentes/SeletorStatus";
 export * from "./componentes/ChipFiltro";
 export * from "./componentes/BlocosProgresso";

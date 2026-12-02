@@ -28,7 +28,8 @@ describe("DialogoSessao", () => {
     renderizar(<DialogoSessao jogo={hk} onFechar={vi.fn()} />);
     await userEvent.click(screen.getByRole("button", { name: "+2 h" }));
     await userEvent.click(screen.getByRole("button", { name: "Mais 15 minutos" }));
-    expect(screen.getByText("2 h 15")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tempo da sessão: horas")).toHaveValue("2");
+    expect(screen.getByLabelText("Tempo da sessão: minutos")).toHaveValue("15");
     await userEvent.click(screen.getByRole("combobox", { name: "Quando" }));
     await userEvent.click(screen.getByRole("option", { name: "Ontem" }));
     await userEvent.type(screen.getByRole("textbox", { name: "O que rolou? (opcional)" }), "Passei da Hornet");
@@ -44,16 +45,23 @@ describe("DialogoSessao", () => {
     expect(mutate.mock.calls[0]![0].sessao).toMatchObject({ zerou: true, nota: 5 });
   });
 
-  it("não aceita data no futuro", async () => {
+  it("digita o tempo e a data (dd/mm/aaaa); data no futuro ou incompleta não salva", async () => {
     renderizar(<DialogoSessao jogo={hk} onFechar={vi.fn()} />);
+    const horas = screen.getByLabelText("Tempo da sessão: horas");
+    await userEvent.type(horas, "3");
+    await userEvent.type(screen.getByLabelText("Tempo da sessão: minutos"), "40");
     await userEvent.click(screen.getByRole("combobox", { name: "Quando" }));
     await userEvent.click(screen.getByRole("option", { name: "Outra data…" }));
-    const campo = screen.getByLabelText("Data da sessão");
+    const campo = screen.getByLabelText("Data da sessão: data");
     await userEvent.clear(campo);
-    await userEvent.type(campo, "2099-01-01");
+    await userEvent.type(campo, "01012099");
+    expect(screen.getByRole("alert")).toHaveTextContent("A data não pode estar no futuro.");
     await userEvent.click(screen.getByRole("button", { name: "Salvar sessão" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("A sessão não pode ser no futuro");
     expect(mutate).not.toHaveBeenCalled();
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "04112025");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar sessão" }));
+    expect(mutate.mock.calls[0]![0].sessao).toMatchObject({ minutos: 220, jogadoEm: "2025-11-04" });
   });
 
   it("fechado não mostra nada", () => {

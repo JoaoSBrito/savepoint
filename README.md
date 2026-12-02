@@ -150,6 +150,9 @@ pnpm build       # build de produção
 ## Regras de negócio importantes
 
 - **Tempo** é guardado em minutos (o modal de sessão trabalha com passos de 15 min).
+- **Detalhes do jogo**: nada é gravado até clicar em **Salvar** (inclusive o status). Com mudanças pendentes aparece a barra “Alterações não salvas” (Descartar · Salvar), e sair por um link do app ou fechar a aba pergunta antes. Kanban e Biblioteca continuam mudando o status com um clique.
+- **Datas digitadas** em dd/mm/aaaa (as barras entram sozinhas) ou pelo botão de calendário. Só valem completas, reais, de 1970 até hoje: enquanto falta algo, a data não é enviada e o Salvar fica bloqueado.
+- **Horas** podem ser digitadas em horas e minutos (75 min viram 1 h 15 ao sair do campo); − / + continuam para ajustes rápidos.
 - **Datas e “Não lembro”**: o início e a conclusão podem ficar sem data. Ao adicionar, “Jogando” sugere *Hoje*; “Concluído”, “Pausado” e “Abandonado” sugerem *Não lembro* no início; “Concluído” exige o dia em que você zerou (*Hoje* ou *Outra data…*). O app nunca inventa uma data ao cadastrar.
 - **Mudar o status** depois de cadastrado: sair da fila para “Jogando” grava o início como hoje (se estiver vazio) e “Concluído” grava a conclusão como hoje (se estiver vazia). Despausar ou retomar um abandonado não inventa início. Só “Quero jogar” tem posição na fila. A regra está no `core` (`status.ts`) e repetida num gatilho do banco.
 - **Conclusões para conferir**: jogos cadastrados como Concluído antes da migração 0006 tinham a conclusão preenchida com o dia do cadastro. Eles aparecem num aviso na Biblioteca; nos Detalhes, escolha o dia certo ou toque em “A data está certa”.

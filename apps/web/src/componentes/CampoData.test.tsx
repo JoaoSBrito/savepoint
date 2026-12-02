@@ -25,9 +25,28 @@ describe("CampoData", () => {
     await userEvent.click(within(grupo).getByRole("radio", { name: "Outra data…" }));
     expect(onChange).not.toHaveBeenCalled();
     const campo = screen.getByLabelText("Zerei em: data");
-    expect(campo).toHaveAttribute("max", HOJE);
-    await userEvent.type(campo, "2019-11-04");
+    await userEvent.type(campo, "0411201");
+    expect(campo).toHaveValue("04/11/201");
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.type(campo, "9");
     expect(onChange).toHaveBeenLastCalledWith("2019-11-04");
+    expect(screen.getByRole("button", { name: "Zerei em: escolher no calendário" })).toBeInTheDocument();
+  });
+
+  it("não envia o ano pela metade nem datas impossíveis; avisa quando incompleta", async () => {
+    const onChange = vi.fn();
+    const onPendente = vi.fn();
+    renderizar(<CampoData rotulo="Comecei em" valor={null} onChange={onChange} hoje={HOJE} onPendente={onPendente} />);
+    await userEvent.click(screen.getByRole("radio", { name: "Outra data…" }));
+    expect(onPendente).toHaveBeenLastCalledWith(true);
+    const campo = screen.getByLabelText("Comecei em: data");
+    await userEvent.type(campo, "31022020");
+    expect(screen.getByRole("alert")).toHaveTextContent("Essa data não existe.");
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "0411");
+    await userEvent.tab();
+    expect(screen.getByRole("alert")).toHaveTextContent("Complete a data no formato dd/mm/aaaa.");
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("“Hoje” e “Não lembro” mudam na hora", async () => {

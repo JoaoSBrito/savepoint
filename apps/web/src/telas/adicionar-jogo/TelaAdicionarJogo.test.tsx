@@ -101,7 +101,7 @@ describe("TelaAdicionarJogo", () => {
     expect(mutate).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent("Escolha quando você zerou.");
     await userEvent.click(within(fim).getByRole("radio", { name: "Outra data…" }));
-    await userEvent.type(screen.getByLabelText("Zerei em: data"), "2019-11-04");
+    await userEvent.type(screen.getByLabelText("Zerei em: data"), "04112019");
     await userEvent.click(screen.getByRole("radio", { name: /4 corações|4 de 5/ }));
     await userEvent.click(screen.getByRole("button", { name: "Salvar na toca" }));
     expect(mutate.mock.calls[0]![0]).toMatchObject({ status: "concluido", iniciadoEm: null, concluidoEm: "2019-11-04", nota: 4 });

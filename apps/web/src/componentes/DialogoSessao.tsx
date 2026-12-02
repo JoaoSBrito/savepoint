@@ -8,9 +8,10 @@ import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { ATALHOS_DA_SESSAO, diaAnterior, formatarMinutos, hojeEmSaoPaulo, novaSessaoSchema, PASSO_DA_SESSAO } from "@savepoint/core";
-import { BotaoPixel, CapaJogo, cantos, ChipFiltro, ContadorNumerico, Coracoes, IconePixel, sombraDura } from "@savepoint/ui";
+import { BotaoPixel, CapaJogo, cantos, CampoHoras, ChipFiltro, Coracoes, IconePixel, sombraDura } from "@savepoint/ui";
 import { useState } from "react";
 import { useRegistrarSessao } from "@/hooks/useSessoes";
+import { CampoDataDigitada } from "./CampoData";
 import type { Jogo } from "@/services/jogos";
 
 type Quando = "hoje" | "ontem" | "outra";
@@ -25,10 +26,12 @@ function Formulario({ jogo, onFechar }: { jogo: Jogo; onFechar: () => void }) {
   const [zerou, setZerou] = useState(false);
   const [nota, setNota] = useState<number | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [dataPendente, setDataPendente] = useState(false);
 
   const jogadoEm = quando === "hoje" ? hoje : quando === "ontem" ? diaAnterior(hoje) : outraData;
 
   const salvar = () => {
+    if (quando === "outra" && dataPendente) return setErro("Complete a data da sessão.");
     const r = novaSessaoSchema(hoje).safeParse({ jogoId: jogo.id, minutos, jogadoEm, anotacao, zerou, nota: zerou ? nota : null });
     if (!r.success) return setErro(r.error.issues[0]?.message ?? "Confira os dados da sessão.");
     setErro(null);
@@ -61,12 +64,13 @@ function Formulario({ jogo, onFechar }: { jogo: Jogo; onFechar: () => void }) {
             <ChipFiltro key={m} rotulo={`+${formatarMinutos(m)}`} marcado={m === minutos} onClick={() => setMinutos(m)} />
           ))}
           <Box sx={{ ml: { sm: "auto" } }}>
-            <ContadorNumerico
+            <CampoHoras
               valor={minutos}
               onChange={setMinutos}
+              rotulo="Tempo da sessão"
               passo={PASSO_DA_SESSAO}
-              minimo={PASSO_DA_SESSAO}
-              formatar={formatarMinutos}
+              minimo={1}
+              maximo={24 * 60}
               rotuloMenos="Menos 15 minutos"
               rotuloMais="Mais 15 minutos"
             />
@@ -81,7 +85,9 @@ function Formulario({ jogo, onFechar }: { jogo: Jogo; onFechar: () => void }) {
           <MenuItem value="outra">Outra data…</MenuItem>
         </TextField>
         {quando === "outra" && (
-          <TextField type="date" label="Data da sessão" value={outraData} onChange={(e) => setOutraData(e.target.value)} slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: hoje } }} sx={{ flex: "1 1 200px" }} />
+          <Box sx={{ flex: "1 1 200px" }}>
+            <CampoDataDigitada rotulo="Data da sessão" valor={outraData} onChange={setOutraData} hoje={hoje} onPendente={setDataPendente} mostrarRotulo />
+          </Box>
         )}
       </Box>
 

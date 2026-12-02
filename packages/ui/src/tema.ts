@@ -57,7 +57,8 @@ export const tema = createTheme({
         input: { paddingTop: 11, paddingBottom: 11 },
       },
     },
-    MuiFormLabel: { styleOverrides: { root: { fontWeight: 700, fontSize: 14 } } },
+    // Rótulo focado na cor do texto: o laranja da marca não tem contraste suficiente no fundo claro.
+    MuiFormLabel: { styleOverrides: { root: ({ theme }) => ({ fontWeight: 700, fontSize: 14, "&.Mui-focused": { color: theme.vars.palette.text.primary } }) } },
     MuiFormHelperText: { styleOverrides: { root: { marginLeft: 0, fontWeight: 600 } } },
     MuiSkeleton: { defaultProps: { variant: "rectangular", animation: "pulse" } },
   },

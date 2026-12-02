@@ -6,20 +6,21 @@ import MenuItem from "@mui/material/MenuItem";
 import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { formatarMinutos, hojeEmSaoPaulo, NOME_DA_PRIORIDADE, PRIORIDADES, type Prioridade } from "@savepoint/core";
-import { BotaoPixel, cantos, CapaJogo, ContadorNumerico, ControleSegmentado, Coracoes, EstadoErro, EstadoVazio, IconePixel, LogoSavePoint, Painel, fontes } from "@savepoint/ui";
+import { hojeEmSaoPaulo, NOME_DA_PRIORIDADE, PRIORIDADES, type Prioridade } from "@savepoint/core";
+import { BotaoPixel, CampoHoras, cantos, CapaJogo, ControleSegmentado, Coracoes, EstadoErro, EstadoVazio, IconePixel, layout, LogoSavePoint, Painel, fontes, sombraDura } from "@savepoint/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { BotoesStatus } from "@/componentes/BotoesStatus";
 import { CampoData } from "@/componentes/CampoData";
 import { DialogoSessao } from "@/componentes/DialogoSessao";
-import { useAtualizarJogo, useJogo, useMudarStatus, usePlataformas, useRemoverJogo } from "@/hooks/useJogos";
+import { ProtegerSaida } from "@/componentes/ProtegerSaida";
+import { mensagemDoStatus, useAtualizarJogo, useJogo, usePlataformas, useRemoverJogo } from "@/hooks/useJogos";
+import { useAvisos } from "@/stores/avisos";
 import type { CamposEditaveis, Jogo } from "@/services/jogos";
 import { DialogoRemover } from "./DialogoRemover";
 import { LinhaDoTempo } from "./LinhaDoTempo";
-
-const ESPERA_ANOTACOES_MS = 800;
+import { alteracoes, comRascunho, editarNoRascunho, mudarStatusNoRascunho, RASCUNHO_VAZIO, type Rascunho } from "./rascunho";
 
 function Rotulo({ children, id }: { children: ReactNode; id?: string }) {
   return (
@@ -34,41 +35,6 @@ function Voltar() {
     <Box component={Link} href="/biblioteca" sx={{ display: "inline-flex", alignItems: "center", gap: 2, alignSelf: "flex-start", color: "sp.secundaria", fontWeight: 700, fontSize: 14, textDecoration: "none", minHeight: 32 }}>
       <IconePixel nome="voltar" tamanho={14} />
       Biblioteca
-    </Box>
-  );
-}
-
-/** Anotações com salvamento automático (espera a pessoa parar de digitar). */
-function Anotacoes({ jogo, salvar }: { jogo: Jogo; salvar: (campos: Partial<CamposEditaveis>) => void }) {
-  const [texto, setTexto] = useState(jogo.anotacoes);
-  const [estado, setEstado] = useState<"salvo" | "digitando">("salvo");
-  const ultimoSalvo = useRef(jogo.anotacoes);
-
-  useEffect(() => {
-    if (texto === ultimoSalvo.current) return;
-    setEstado("digitando");
-    const t = setTimeout(() => {
-      ultimoSalvo.current = texto;
-      salvar({ anotacoes: texto });
-      setEstado("salvo");
-    }, ESPERA_ANOTACOES_MS);
-    return () => clearTimeout(t);
-  }, [texto, salvar]);
-
-  return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-      <TextField
-        label="Anotações"
-        multiline
-        minRows={4}
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        placeholder="Onde você parou, o que falta, dicas para lembrar…"
-        fullWidth
-      />
-      <Typography role="status" sx={{ fontSize: 12, color: "text.secondary" }}>
-        {estado === "digitando" ? "Salvando…" : "Tudo é salvo automaticamente."}
-      </Typography>
     </Box>
   );
 }
@@ -88,21 +54,97 @@ function RevisarConclusao({ onConfirmar }: { onConfirmar: () => void }) {
   );
 }
 
-function Conteudo({ jogo }: { jogo: Jogo }) {
+/** Barra fixa no rodapé enquanto houver mudanças não salvas. */
+function BarraSalvar({ visivel, problema, salvando, onDescartar, onSalvar }: { visivel: boolean; problema: string | null; salvando: boolean; onDescartar: () => void; onSalvar: () => void }) {
+  if (!visivel) return null;
+  return (
+    <Box
+      role="region"
+      aria-label="Alterações não salvas"
+      sx={(t) => ({
+        position: "sticky",
+        bottom: { xs: `calc(${layout.alturaBarraInferior + 8}px + env(safe-area-inset-bottom, 0px))`, md: 16 },
+        zIndex: 5,
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: { xs: 2.5, sm: 3 },
+        p: 3,
+        pl: { xs: 3, sm: 4 },
+        bgcolor: "sp.superficie",
+        border: 2,
+        borderColor: "sp.borda",
+        filter: sombraDura(3, t.vars!.palette.sp.sombra),
+      })}
+    >
+      <Box sx={{ flex: { xs: "1 1 100%", sm: "1 1 200px" }, display: "flex", flexDirection: "column" }}>
+        <Box component="strong" sx={{ fontSize: 15 }}>
+          Alterações não salvas
+        </Box>
+        {problema && (
+          <Typography role="alert" sx={{ fontSize: 13, fontWeight: 700, color: "sp.erro" }}>
+            {problema}
+          </Typography>
+        )}
+      </Box>
+      <Button onClick={onDescartar} disabled={salvando} sx={{ border: 2, borderColor: "sp.borda", color: "text.primary", px: 4, minHeight: 44, flex: { xs: 1, sm: "0 0 auto" } }}>
+        Descartar
+      </Button>
+      <Box sx={{ flex: { xs: 1, sm: "0 0 auto" }, display: "flex" }}>
+        <BotaoPixel larguraTotal onClick={onSalvar} disabled={salvando || Boolean(problema)}>
+          {salvando ? "Salvando…" : "Salvar"}
+        </BotaoPixel>
+      </Box>
+    </Box>
+  );
+}
+
+function Conteudo({ jogo: salvo }: { jogo: Jogo }) {
   const router = useRouter();
-  const { mudar } = useMudarStatus();
   const atualizar = useAtualizarJogo();
   const remover = useRemoverJogo();
   const plataformas = usePlataformas();
+  const mostrarAviso = useAvisos((s) => s.mostrar);
   const [confirmarRemocao, setConfirmarRemocao] = useState(false);
   const [registrando, setRegistrando] = useState(false);
-  const { mutate } = atualizar;
-  const salvar = useCallback((campos: Partial<CamposEditaveis>) => mutate({ id: jogo.id, campos }), [mutate, jogo.id]);
-
+  const [rascunho, setRascunho] = useState<Rascunho>(RASCUNHO_VAZIO);
+  const [inicioPendente, setInicioPendente] = useState(false);
+  const [conclusaoPendente, setConclusaoPendente] = useState(false);
+  // Descartar recria os campos de data, para apagar o que estava a meio de digitar.
+  const [versao, setVersao] = useState(0);
   const hoje = hojeEmSaoPaulo();
+
+  // A tela mostra o jogo salvo com as mudanças ainda não salvas por cima.
+  const jogo = comRascunho(salvo, rascunho);
+  const mudancas = alteracoes(salvo, rascunho);
+  // Uma data a meio de digitar também conta como mudança (ainda não dá para salvar).
+  const temMudancas = Object.keys(mudancas).length > 0 || inicioPendente || conclusaoPendente;
+  const editar = (campos: Partial<CamposEditaveis>) => setRascunho((r) => editarNoRascunho(r, campos));
+
   const zerado = jogo.status === "concluido";
   const dataInvertida = Boolean(jogo.iniciadoEm && jogo.concluidoEm && jogo.concluidoEm < jogo.iniciadoEm);
-  const opcoesPlataforma = plataformas.data ?? [{ id: jogo.plataformaId, nome: jogo.plataformaNome }];
+  const faltaConclusao = zerado && !jogo.concluidoEm;
+  const problema = inicioPendente || conclusaoPendente ? "Complete as datas antes de salvar." : dataInvertida ? "A data em que você zerou está antes da data em que começou." : faltaConclusao ? "Escolha quando você zerou." : null;
+  const opcoesPlataforma = plataformas.data ?? [{ id: salvo.plataformaId, nome: salvo.plataformaNome }];
+
+  const descartar = () => {
+    setRascunho(RASCUNHO_VAZIO);
+    setInicioPendente(false);
+    setConclusaoPendente(false);
+    setVersao((v) => v + 1);
+  };
+  const salvar = () => {
+    if (!Object.keys(mudancas).length || problema) return;
+    atualizar.mutate(
+      { id: salvo.id, campos: mudancas },
+      {
+        onSuccess: () => {
+          setRascunho(RASCUNHO_VAZIO);
+          mostrarAviso({ tipo: "sucesso", mensagem: mudancas.status ? mensagemDoStatus(salvo.titulo, mudancas.status) : "Alterações salvas." });
+        },
+      },
+    );
+  };
   const duracao = jogo.duracaoMediaMin ? `~${Math.round(jogo.duracaoMediaMin / 60)} h (história)` : "—";
 
   return (
@@ -130,7 +172,7 @@ function Conteudo({ jogo }: { jogo: Jogo }) {
                 select
                 size="small"
                 value={jogo.plataformaId}
-                onChange={(e) => salvar({ plataformaId: e.target.value })}
+                onChange={(e) => editar({ plataformaId: e.target.value })}
                 slotProps={{ select: { SelectDisplayProps: { "aria-labelledby": "rotulo-plataforma" } } }}
                 fullWidth
               >
@@ -156,8 +198,8 @@ function Conteudo({ jogo }: { jogo: Jogo }) {
           </Typography>
 
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <Rotulo id="rotulo-status">Status — um clique para mudar</Rotulo>
-            <BotoesStatus rotuloId="rotulo-status" status={jogo.status} onEscolher={(s) => mudar(jogo, s)} />
+            <Rotulo id="rotulo-status">Status</Rotulo>
+            <BotoesStatus rotuloId="rotulo-status" status={jogo.status} onEscolher={(s) => setRascunho((r) => mudarStatusNoRascunho(salvo, r, s, hoje))} />
           </Box>
 
           {jogo.status === "concluido" && jogo.nota === null && (
@@ -169,7 +211,7 @@ function Conteudo({ jogo }: { jogo: Jogo }) {
                 <Box component="strong" sx={{ fontFamily: fontes.pixel, fontSize: 20 }}>
                   Jogo zerado!
                 </Box>
-                <span>{jogo.titulo} agora descansa na sua estante de troféus. Que tal dar sua nota?</span>
+                <span>{jogo.titulo} {salvo.status === "concluido" ? "agora descansa na" : "vai para a"} sua estante de troféus. Que tal dar sua nota?</span>
               </Box>
             </Box>
           )}
@@ -177,7 +219,7 @@ function Conteudo({ jogo }: { jogo: Jogo }) {
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
               <Rotulo>Nota pessoal</Rotulo>
-              <Coracoes valor={jogo.nota ?? 0} onChange={(nota) => salvar({ nota })} />
+              <Coracoes valor={jogo.nota ?? 0} onChange={(nota) => editar({ nota })} />
             </Box>
             {jogo.status === "quero_jogar" && (
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
@@ -185,18 +227,18 @@ function Conteudo({ jogo }: { jogo: Jogo }) {
               <ControleSegmentado<Prioridade>
                 rotulo="Prioridade na fila"
                 valor={jogo.prioridade}
-                onChange={(prioridade) => salvar({ prioridade })}
+                onChange={(prioridade) => editar({ prioridade })}
                 opcoes={PRIORIDADES.map((p) => ({ valor: p, rotulo: NOME_DA_PRIORIDADE[p] }))}
               />
             </Box>
             )}
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
               <Rotulo>Horas jogadas</Rotulo>
-              <ContadorNumerico
+              <CampoHoras
                 valor={jogo.minutosJogados}
-                onChange={(minutosJogados) => salvar({ minutosJogados })}
+                onChange={(minutosJogados) => editar({ minutosJogados })}
+                rotulo="Horas jogadas"
                 passo={60}
-                formatar={formatarMinutos}
                 rotuloMenos="Menos 1 hora"
                 rotuloMais="Mais 1 hora"
               />
@@ -204,38 +246,49 @@ function Conteudo({ jogo }: { jogo: Jogo }) {
           </Box>
 
           {jogo.status !== "quero_jogar" || jogo.iniciadoEm || jogo.concluidoEm ? (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 5 }}>
-              <CampoData rotulo="Comecei em" valor={jogo.iniciadoEm} onChange={(iniciadoEm) => salvar({ iniciadoEm })} hoje={hoje} />
+            <Box key={versao} sx={{ display: "flex", flexDirection: "column", gap: 5 }}>
+              <CampoData rotulo="Comecei em" valor={jogo.iniciadoEm} onChange={(iniciadoEm) => editar({ iniciadoEm })} hoje={hoje} onPendente={setInicioPendente} />
               {(zerado || jogo.concluidoEm) && (
                 <>
-                  {jogo.revisarConclusao && zerado && <RevisarConclusao onConfirmar={() => salvar({ revisarConclusao: false })} />}
+                  {jogo.revisarConclusao && zerado && <RevisarConclusao onConfirmar={() => editar({ revisarConclusao: false })} />}
                   <CampoData
                     rotulo="Zerei em"
                     valor={jogo.concluidoEm}
-                    onChange={(concluidoEm) => salvar({ concluidoEm })}
+                    onChange={(concluidoEm) => editar({ concluidoEm })}
                     hoje={hoje}
                     permitirNaoLembro={!zerado}
                     minimo={jogo.iniciadoEm}
                     erro={dataInvertida ? "A data em que você zerou está antes da data em que começou. Confira as duas." : null}
+                    onPendente={setConclusaoPendente}
                   />
                 </>
               )}
             </Box>
           ) : null}
 
-          <Anotacoes key={jogo.id} jogo={jogo} salvar={salvar} />
+          <TextField
+            label="Anotações"
+            multiline
+            minRows={4}
+            value={jogo.anotacoes}
+            onChange={(e) => editar({ anotacoes: e.target.value })}
+            placeholder="Onde você parou, o que falta, dicas para lembrar…"
+            fullWidth
+          />
           <LinhaDoTempo jogoId={jogo.id} onRegistrar={() => setRegistrando(true)} />
         </Box>
       </Box>
 
-      <DialogoSessao jogo={registrando ? jogo : null} onFechar={() => setRegistrando(false)} />
+      <BarraSalvar visivel={temMudancas} problema={problema} salvando={atualizar.isPending} onDescartar={descartar} onSalvar={salvar} />
+      <ProtegerSaida ativo={temMudancas} />
+      <DialogoSessao jogo={registrando ? salvo : null} onFechar={() => setRegistrando(false)} />
       <DialogoRemover
         titulo={jogo.titulo}
         aberto={confirmarRemocao}
         removendo={remover.isPending}
         onFechar={() => setConfirmarRemocao(false)}
         onConfirmar={() =>
-          remover.mutate(jogo, {
+          remover.mutate(salvo, {
             onSuccess: () => {
               setConfirmarRemocao(false);
               router.push("/biblioteca");
